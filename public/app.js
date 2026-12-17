@@ -1,8 +1,10 @@
 const STORAGE_TOKEN_KEY = 'smart_library_token';
+const STORAGE_VIEW_MODE_KEY = 'smart_library_view_mode';
 
 const state = {
   route: 'home',
   authTab: 'login', // 'login' | 'register' | 'admin'
+  viewMode: localStorage.getItem(STORAGE_VIEW_MODE_KEY) || 'auto', // 'auto' | 'pc' | 'mobile'
   user: null,
   token: localStorage.getItem(STORAGE_TOKEN_KEY) || null,
   stats: {
@@ -187,7 +189,14 @@ const NAV_SVGS = {
   register: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg>`,
   auth: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/></svg>`,
   search: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>`,
+  monitor: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg>`,
+  phone: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></svg>`,
 };
+
+function isPcMode() {
+  if (window.innerWidth < 900) return false;
+  return state.viewMode !== 'mobile';
+}
 
 function renderCollectionIllustration(index) {
   const scenes = [
@@ -242,10 +251,26 @@ function renderCollectionIllustration(index) {
 }
 
 function renderHeaderAndNav() {
+  const shell = document.getElementById('app-shell');
   const header = document.querySelector('.app-header');
   const subtitle = document.getElementById('header-subtitle');
   const authChip = document.getElementById('header-auth-chip');
+  const toggleBtn = document.getElementById('btn-toggle-view');
+  const sidebar = document.getElementById('pc-sidebar');
   const nav = document.getElementById('bottom-nav');
+
+  const pcMode = isPcMode();
+  shell.classList.toggle('pc-mode', pcMode);
+
+  if (toggleBtn) {
+    toggleBtn.innerHTML = pcMode
+      ? `${NAV_SVGS.phone}<span>โหมดมือถือ</span>`
+      : `${NAV_SVGS.monitor}<span>โหมด PC</span>`;
+    toggleBtn.setAttribute(
+      'title',
+      pcMode ? 'สลับดูมุมมองมือถือ' : 'ขยายเป็นมุมมอง PC เต็มจอ'
+    );
+  }
 
   const isAdmin = state.user?.role === 'admin';
   header.classList.toggle('admin-mode', isAdmin);
@@ -347,6 +372,82 @@ function renderHeaderAndNav() {
       navigate(btn.dataset.route, btn.dataset.authtab ? { authTab: btn.dataset.authtab } : {});
     });
   });
+
+  if (sidebar) {
+    const primaryAction = isAdmin
+      ? { id: 'admin-add-book', icon: NAV_SVGS.add, label: 'เพิ่มหนังสือใหม่' }
+      : { id: 'borrow', icon: NAV_SVGS.borrow, label: 'ทำรายการยืมหนังสือ' };
+
+    const sideItems = isAdmin
+      ? [
+          { id: 'home', icon: NAV_SVGS.home, label: 'หน้าหลัก' },
+          { id: 'books', icon: NAV_SVGS.books, label: 'คลังหนังสือ' },
+          { id: 'admin-borrowed', icon: NAV_SVGS.borrowed, label: 'หนังสือที่ถูกยืม' },
+          { id: 'admin-members', icon: NAV_SVGS.members, label: 'ข้อมูลสมาชิก' },
+        ]
+      : state.user
+        ? [
+            { id: 'home', icon: NAV_SVGS.home, label: 'หน้าหลัก' },
+            { id: 'books', icon: NAV_SVGS.books, label: 'คลังหนังสือ' },
+            { id: 'return', icon: NAV_SVGS.return, label: 'คืนหนังสือ' },
+            { id: 'history', icon: NAV_SVGS.history, label: 'ประวัติการยืม-คืน' },
+          ]
+        : [
+            { id: 'home', icon: NAV_SVGS.home, label: 'หน้าหลัก' },
+            { id: 'books', icon: NAV_SVGS.books, label: 'คลังหนังสือ' },
+            { id: 'auth', authTab: 'login', icon: NAV_SVGS.auth, label: 'เข้าสู่ระบบ' },
+            { id: 'auth', authTab: 'register', icon: NAV_SVGS.register, label: 'สมัครสมาชิก' },
+          ];
+
+    sidebar.innerHTML = `
+      <button type="button" class="sidebar-cta" data-side-route="${primaryAction.id}">
+        ${primaryAction.icon}
+        <span>${primaryAction.label}</span>
+      </button>
+
+      <div class="sidebar-section-label">เมนูนำทาง</div>
+      <div class="sidebar-nav">
+        ${sideItems
+          .map((item) => {
+            const isActive = item.authTab
+              ? state.route === 'auth' && state.authTab === item.authTab
+              : state.route === item.id;
+            return `
+              <button
+                type="button"
+                class="sidebar-nav-item ${isActive ? 'active' : ''}"
+                data-side-route="${item.id}"
+                ${item.authTab ? `data-authtab="${item.authTab}"` : ''}
+              >
+                <span class="sidebar-nav-icon">${item.icon}</span>
+                <span>${item.label}</span>
+              </button>
+            `;
+          })
+          .join('')}
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-footer-title">Smart Library Workspace</div>
+        <div>หนังสือในระบบ ${state.stats.total_books} เล่ม · ว่าง ${state.stats.available_books} เล่ม</div>
+        <button type="button" class="link-action" id="sidebar-open-db" style="text-align:left;">
+          ดูโครงสร้างฐานข้อมูล (ER) ›
+        </button>
+      </div>
+    `;
+
+    sidebar.querySelectorAll('[data-side-route]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        navigate(
+          btn.dataset.sideRoute,
+          btn.dataset.authtab ? { authTab: btn.dataset.authtab } : {}
+        );
+      });
+    });
+
+    const sideDbBtn = document.getElementById('sidebar-open-db');
+    if (sideDbBtn) sideDbBtn.addEventListener('click', openDbModal);
+  }
 }
 
 function renderBookCard(book, { showBorrowButton = true } = {}) {
@@ -452,29 +553,52 @@ function renderHome(main) {
         </button>
       </div>
 
-      <section class="editorial-summary">
-        <div class="editorial-top">
-          <div>
-            <div class="editorial-eyebrow">${isAdmin ? 'ADMIN WORKSPACE' : 'CURATED LIBRARY'}</div>
-            <h2 class="editorial-greeting">${greeting}</h2>
-            <p class="editorial-sub">${heroSub}</p>
+      <div class="home-top-grid">
+        <section class="editorial-summary">
+          <div class="editorial-top">
+            <div>
+              <div class="editorial-eyebrow">${isAdmin ? 'ADMIN WORKSPACE' : 'CURATED LIBRARY'}</div>
+              <h2 class="editorial-greeting">${greeting}</h2>
+              <p class="editorial-sub">${heroSub}</p>
+            </div>
           </div>
-        </div>
-        <div class="stats-strip">
-          <div class="stat-pill">
-            <div class="stat-value">${state.stats.total_books}</div>
-            <div class="stat-label">ทั้งหมด</div>
+          <div class="stats-strip">
+            <div class="stat-pill">
+              <div class="stat-value">${state.stats.total_books}</div>
+              <div class="stat-label">ทั้งหมด</div>
+            </div>
+            <div class="stat-pill highlight">
+              <div class="stat-value">${state.stats.available_books}</div>
+              <div class="stat-label">ว่างให้ยืม</div>
+            </div>
+            <div class="stat-pill">
+              <div class="stat-value">${state.stats.borrowed_books}</div>
+              <div class="stat-label">ถูกยืมแล้ว</div>
+            </div>
           </div>
-          <div class="stat-pill highlight">
-            <div class="stat-value">${state.stats.available_books}</div>
-            <div class="stat-label">ว่างให้ยืม</div>
+        </section>
+
+        <section>
+          <div class="section-header-row" style="margin-bottom: 8px;">
+            <h3 class="section-kicker">QUICK ACTIONS · เมนูลัด</h3>
           </div>
-          <div class="stat-pill">
-            <div class="stat-value">${state.stats.borrowed_books}</div>
-            <div class="stat-label">ถูกยืมแล้ว</div>
+          <div class="action-grid">
+            ${quickActions
+              .map(
+                (a) => `
+              <button type="button" class="action-tile" data-nav="${a.route}" data-authtab="${a.authTab || ''}">
+                <div class="tile-icon ${a.cls}">${a.icon}</div>
+                <div>
+                  <div class="tile-title">${a.title}</div>
+                  <div class="tile-sub">${a.sub}</div>
+                </div>
+              </button>
+            `
+              )
+              .join('')}
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
 
       <section>
         <div class="section-header-row" style="margin-bottom: 8px;">
@@ -499,27 +623,6 @@ function renderHome(main) {
                 </button>
               `;
             })
-            .join('')}
-        </div>
-      </section>
-
-      <section>
-        <div class="section-header-row" style="margin-bottom: 8px;">
-          <h3 class="section-kicker">QUICK ACTIONS · เมนูลัด</h3>
-        </div>
-        <div class="action-grid">
-          ${quickActions
-            .map(
-              (a) => `
-            <button type="button" class="action-tile" data-nav="${a.route}" data-authtab="${a.authTab || ''}">
-              <div class="tile-icon ${a.cls}">${a.icon}</div>
-              <div>
-                <div class="tile-title">${a.title}</div>
-                <div class="tile-sub">${a.sub}</div>
-              </div>
-            </button>
-          `
-            )
             .join('')}
         </div>
       </section>
@@ -694,7 +797,7 @@ function renderBooks(main) {
 function renderAuth(main) {
   const tab = state.authTab;
   main.innerHTML = `
-    <div class="section-stack">
+    <div class="section-stack form-narrow">
       <div>
         <h2 class="page-title">เข้าใช้งานระบบ</h2>
         <p class="page-desc">เลือกเข้าสู่ระบบสมาชิก สมัครสมาชิกใหม่ หรือเข้าสู่ระบบผู้ดูแล</p>
@@ -865,7 +968,7 @@ function renderBorrowScreen(main) {
   }
 
   main.innerHTML = `
-    <div class="section-stack">
+    <div class="section-stack form-narrow">
       <div>
         <h2 class="page-title">หน้าจอยืมหนังสือ</h2>
         <p class="page-desc">เลือกหนังสือที่ต้องการยืมและกำหนดระยะเวลาการยืม</p>
@@ -984,7 +1087,7 @@ function renderReturnScreen(main) {
           <button type="button" class="btn btn-primary btn-sm" id="btn-go-borrow">ไปยืมหนังสือ</button>
         </div>
       `
-          : state.myBorrowed
+          : `<div class="cards-grid">${state.myBorrowed
               .map(
                 (r) => `
         <article class="card">
@@ -1009,7 +1112,7 @@ function renderReturnScreen(main) {
         </article>
       `
               )
-              .join('')
+              .join('')}</div>`
       }
     </div>
   `;
@@ -1055,7 +1158,7 @@ function renderHistoryScreen(main) {
       ${
         state.myHistory.length === 0
           ? '<div class="empty-state"><div class="empty-icon">🕒</div><p>ยังไม่มีประวัติการยืม-คืนหนังสือ</p></div>'
-          : state.myHistory
+          : `<div class="cards-grid">${state.myHistory
               .map(
                 (r) => `
         <article class="card">
@@ -1078,7 +1181,7 @@ function renderHistoryScreen(main) {
         </article>
       `
               )
-              .join('')
+              .join('')}</div>`
       }
     </div>
   `;
@@ -1110,7 +1213,7 @@ function renderAdminMembers(main) {
         />
       </div>
 
-      <div class="section-stack" id="admin-members-list">
+      <div class="cards-grid" id="admin-members-list">
         ${
           state.adminMembers.length === 0
             ? '<div class="empty-state"><div class="empty-icon">👥</div><p>ไม่พบข้อมูลสมาชิก</p></div>'
@@ -1159,7 +1262,7 @@ function renderAdminMembers(main) {
 
 function renderAdminAddBook(main) {
   main.innerHTML = `
-    <div class="section-stack">
+    <div class="section-stack form-narrow">
       <div>
         <h2 class="page-title">เพิ่มรายการหนังสือใหม่</h2>
         <p class="page-desc">บันทึกหนังสือใหม่เข้าสู่ตาราง books ในฐานข้อมูล</p>
@@ -1249,7 +1352,7 @@ function renderAdminBorrowed(main) {
       ${
         state.adminBorrowed.length === 0
           ? '<div class="empty-state"><div class="empty-icon">📗</div><p>ขณะนี้ไม่มีหนังสือที่ถูกยืมอยู่</p></div>'
-          : state.adminBorrowed
+          : `<div class="cards-grid">${state.adminBorrowed
               .map(
                 (item) => `
         <article class="card">
@@ -1276,7 +1379,7 @@ function renderAdminBorrowed(main) {
         </article>
       `
               )
-              .join('')
+              .join('')}</div>`
       }
     </div>
   `;
@@ -1415,6 +1518,18 @@ function render() {
 
 document.getElementById('brand-home').addEventListener('click', () => navigate('home'));
 document.getElementById('btn-open-db').addEventListener('click', openDbModal);
+document.getElementById('btn-toggle-view').addEventListener('click', () => {
+  state.viewMode = isPcMode() ? 'mobile' : 'pc';
+  localStorage.setItem(STORAGE_VIEW_MODE_KEY, state.viewMode);
+  renderHeaderAndNav();
+});
+let resizeTimer = null;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    renderHeaderAndNav();
+  }, 120);
+});
 document.getElementById('btn-close-db').addEventListener('click', () => {
   document.getElementById('db-modal').classList.add('hidden');
 });
