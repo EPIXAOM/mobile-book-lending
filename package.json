@@ -1,0 +1,13 @@
+{
+  "name": "mobile-book-lending",
+  "version": "1.0.0",
+  "description": "Mobile Web Application for Book Borrowing and Returning System",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/api.test.js"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

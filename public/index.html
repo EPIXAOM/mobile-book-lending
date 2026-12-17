@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1d4ed8" />
+  <title>ระบบยืม-คืนหนังสือบนอุปกรณ์เคลื่อนที่ | Mobile Library</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="desktop-backdrop">
+    <div class="mobile-shell" id="app-shell">
+      <!-- Top Mobile App Bar -->
+      <header class="app-header">
+        <div class="header-left" id="brand-home" role="button" tabindex="0">
+          <div class="brand-icon" aria-hidden="true">📚</div>
+          <div>
+            <h1 class="brand-title">Smart Library</h1>
+            <p class="brand-subtitle" id="header-subtitle">ระบบยืม-คืนหนังสือเคลื่อนที่</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button type="button" class="icon-btn" id="btn-open-db" title="โครงสร้างฐานข้อมูลและ ER-Diagram">
+            <span>🗄️</span>
+            <span class="btn-mini-label">DB</span>
+          </button>
+          <div id="header-auth-chip"></div>
+        </div>
+      </header>
+
+      <!-- Toast Notification -->
+      <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+      <!-- Main Scrollable Viewport -->
+      <main class="app-main" id="app-main"></main>
+
+      <!-- Bottom Navigation Bar -->
+      <nav class="bottom-nav" id="bottom-nav" aria-label="เมนูหลัก"></nav>
+    </div>
+  </div>
+
+  <!-- Database & ER-Diagram Modal -->
+  <div class="modal-overlay hidden" id="db-modal" role="dialog" aria-modal="true" aria-labelledby="db-modal-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div>
+          <h2 id="db-modal-title">โครงสร้างฐานข้อมูล &amp; ER-Diagram</h2>
+          <p class="muted-text">SQLite Relational Database (4 ตาราง พร้อม PK / FK)</p>
+        </div>
+        <button type="button" class="close-btn" id="btn-close-db" aria-label="ปิด">✕</button>
+      </div>
+      <div class="modal-body" id="db-modal-body"></div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
