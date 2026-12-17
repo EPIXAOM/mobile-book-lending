@@ -1542,8 +1542,8 @@ document.getElementById('db-modal').addEventListener('click', (e) => {
 (async function bootstrap() {
   try {
     await loadInitialData();
-    render();
   } catch (err) {
     showToast(err.message, 'error');
   }
+  render();
 })();
