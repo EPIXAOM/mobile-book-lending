@@ -1,0 +1,15 @@
+# SQLite database files (auto-created & seeded from schema.sql / seed.sql)
+database/*.db
+database/*.db-journal
+database/*.db-wal
+database/*.db-shm
+
+# Dependencies & environment
+node_modules/
+.env
+.env.*
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
