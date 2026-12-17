@@ -3,7 +3,13 @@ const path = require('node:path');
 const { hashPassword, verifyPassword, signToken, verifyToken } = require('./auth');
 const { runInTransaction, formatSqlDateTime } = require('./db');
 
-const PUBLIC_DIR = path.join(__dirname, '..', 'public');
+const STATIC_DIR = path.join(__dirname, '..');
+const STATIC_FILES = new Set([
+  '/index.html',
+  '/app.js',
+  '/styles.css',
+  '/manifest.json',
+]);
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -82,16 +88,16 @@ function getAuthUser(req, db) {
 
 function serveStaticFile(res, urlPath) {
   const safePath = urlPath === '/' ? '/index.html' : urlPath;
-  const resolvedPath = path.resolve(PUBLIC_DIR, `.${safePath}`);
-  if (!resolvedPath.startsWith(path.resolve(PUBLIC_DIR))) {
+  let targetPath;
+
+  if (STATIC_FILES.has(safePath)) {
+    targetPath = path.join(STATIC_DIR, path.basename(safePath));
+  } else if (!safePath.includes('..')) {
+    targetPath = path.join(STATIC_DIR, 'index.html');
+  } else {
     res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('Forbidden');
     return;
-  }
-
-  let targetPath = resolvedPath;
-  if (!fs.existsSync(targetPath) || fs.statSync(targetPath).isDirectory()) {
-    targetPath = path.join(PUBLIC_DIR, 'index.html');
   }
 
   const ext = path.extname(targetPath).toLowerCase();
