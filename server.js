@@ -2,7 +2,7 @@ const http = require('node:http');
 const { initDatabase } = require('./src/db');
 const { createApp } = require('./src/app');
 
-const PORT = Number(process.env.PORT) || 3000;
+const PORT = Number(process.env.PORT) || 5500;
 const HOST = process.env.HOST || '127.0.0.1';
 
 const db = initDatabase();
