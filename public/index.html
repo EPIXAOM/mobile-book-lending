@@ -3,31 +3,38 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#1d4ed8" />
-  <title>ระบบยืม-คืนหนังสือบนอุปกรณ์เคลื่อนที่ | Mobile Library</title>
+  <meta name="theme-color" content="#1D5B9E" />
+  <title>Smart Library — ระบบยืม-คืนหนังสือเคลื่อนที่</title>
   <link rel="manifest" href="/manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=Noto+Serif+Thai:wght@500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
   <div class="desktop-backdrop">
     <div class="mobile-shell" id="app-shell">
-      <!-- Top Mobile App Bar -->
+      <!-- Minimalist Editorial Top Bar -->
       <header class="app-header">
-        <div class="header-left" id="brand-home" role="button" tabindex="0">
-          <div class="brand-icon" aria-hidden="true">📚</div>
-          <div>
-            <h1 class="brand-title">Smart Library</h1>
-            <p class="brand-subtitle" id="header-subtitle">ระบบยืม-คืนหนังสือเคลื่อนที่</p>
+        <button type="button" class="header-icon-btn" id="btn-open-db" title="โครงสร้างฐานข้อมูลและ ER-Diagram" aria-label="โครงสร้างฐานข้อมูล">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+            <path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"></path>
+            <path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3"></path>
+          </svg>
+          <span>DB</span>
+        </button>
+
+        <div class="header-center" id="brand-home" role="button" tabindex="0">
+          <div class="brand-ornament-row">
+            <span class="ornament-flourish" aria-hidden="true">»»</span>
+            <h1 class="brand-title">THE LIBRARY</h1>
+            <span class="ornament-flourish" aria-hidden="true">««</span>
           </div>
+          <p class="brand-subtitle" id="header-subtitle">ระบบยืม-คืนหนังสือเคลื่อนที่</p>
         </div>
+
         <div class="header-actions">
-          <button type="button" class="icon-btn" id="btn-open-db" title="โครงสร้างฐานข้อมูลและ ER-Diagram">
-            <span>🗄️</span>
-            <span class="btn-mini-label">DB</span>
-          </button>
           <div id="header-auth-chip"></div>
         </div>
       </header>
@@ -38,7 +45,7 @@
       <!-- Main Scrollable Viewport -->
       <main class="app-main" id="app-main"></main>
 
-      <!-- Bottom Navigation Bar -->
+      <!-- Bookfolio-style Bottom Navigation Bar with Floating Center Action -->
       <nav class="bottom-nav" id="bottom-nav" aria-label="เมนูหลัก"></nav>
     </div>
   </div>

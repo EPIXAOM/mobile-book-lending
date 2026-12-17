@@ -175,6 +175,72 @@ async function navigate(route, extra = {}) {
   render();
 }
 
+const NAV_SVGS = {
+  home: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>`,
+  books: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="18" x="3" y="3" rx="1"/><rect width="7" height="18" x="10" y="3" rx="1"/><path d="m17 3 4 17-3 1-4-17z"/></svg>`,
+  borrow: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>`,
+  add: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>`,
+  return: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>`,
+  history: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`,
+  members: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+  borrowed: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>`,
+  register: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg>`,
+  auth: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/></svg>`,
+  search: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>`,
+};
+
+function renderCollectionIllustration(index) {
+  const scenes = [
+    // Tech / Architecture
+    `<svg viewBox="0 0 160 120" xmlns="http://www.w3.org/2000/svg">
+      <rect width="160" height="120" fill="#DFECFA"/>
+      <circle cx="116" cy="34" r="18" fill="#FAF6EE" opacity="0.85"/>
+      <path d="M0 95 Q42 74 88 88 T160 82 L160 120 L0 120 Z" fill="#C4D8EE"/>
+      <rect x="42" y="42" width="44" height="58" rx="4" fill="#1D5B9E"/>
+      <rect x="48" y="49" width="32" height="22" rx="2" fill="#E8F2FC"/>
+      <path d="M55 60 L61 55 L61 65 Z M67 56 L73 60 L67 64 Z" fill="#1D5B9E"/>
+      <rect x="92" y="54" width="28" height="46" rx="3" fill="#2E73BA"/>
+      <line x1="98" y1="64" x2="114" y2="64" stroke="#FAF6EE" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="98" y1="72" x2="110" y2="72" stroke="#FAF6EE" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M0 103 L160 103 L160 120 L0 120 Z" fill="#1E1A16" opacity="0.1"/>
+    </svg>`,
+    // Self-Growth / Morning Sun & Books
+    `<svg viewBox="0 0 160 120" xmlns="http://www.w3.org/2000/svg">
+      <rect width="160" height="120" fill="#EAF1F8"/>
+      <circle cx="80" cy="48" r="24" fill="#BFD6EF"/>
+      <circle cx="80" cy="48" r="15" fill="#FAF6EE"/>
+      <path d="M0 88 Q50 68 95 85 T160 78 L160 120 L0 120 Z" fill="#9BBCE0"/>
+      <path d="M0 98 Q65 82 160 95 L160 120 L0 120 Z" fill="#2E73BA"/>
+      <rect x="54" y="84" width="52" height="10" rx="2" fill="#FAF6EE" stroke="#1D5B9E" stroke-width="1.5"/>
+      <rect x="60" y="75" width="40" height="9" rx="2" fill="#1D5B9E"/>
+    </svg>`,
+    // Science / Cosmos & Observatory
+    `<svg viewBox="0 0 160 120" xmlns="http://www.w3.org/2000/svg">
+      <rect width="160" height="120" fill="#1F3E66"/>
+      <circle cx="36" cy="30" r="2" fill="#FAF6EE"/>
+      <circle cx="122" cy="26" r="2.2" fill="#FAF6EE"/>
+      <circle cx="96" cy="40" r="1.4" fill="#BFD6EF"/>
+      <circle cx="52" cy="46" r="1.3" fill="#BFD6EF"/>
+      <circle cx="82" cy="36" r="16" fill="#5A94D1"/>
+      <ellipse cx="82" cy="36" rx="28" ry="6" transform="rotate(-14 82 36)" fill="none" stroke="#FAF6EE" stroke-width="2"/>
+      <path d="M0 92 Q45 78 92 90 T160 84 L160 120 L0 120 Z" fill="#2E73BA"/>
+      <path d="M58 94 A22 22 0 0 1 102 94 Z" fill="#FAF6EE"/>
+      <rect x="54" y="94" width="52" height="18" fill="#E8F2FC"/>
+    </svg>`,
+    // Literature / Classical Arches
+    `<svg viewBox="0 0 160 120" xmlns="http://www.w3.org/2000/svg">
+      <rect width="160" height="120" fill="#EFE8DA"/>
+      <circle cx="118" cy="32" r="14" fill="#C9DDF2"/>
+      <path d="M24 102 L24 54 A24 24 0 0 1 72 54 L72 102 Z" fill="#C7D9EC"/>
+      <path d="M76 102 L76 46 A26 26 0 0 1 128 46 L128 102 Z" fill="#2E73BA" opacity="0.9"/>
+      <path d="M84 102 L84 52 A18 18 0 0 1 120 52 L120 102 Z" fill="#FAF6EE"/>
+      <rect x="18" y="100" width="124" height="20" fill="#1D5B9E" opacity="0.88"/>
+      <path d="M52 72 Q80 62 108 72 L108 92 Q80 82 52 92 Z" fill="#FAF6EE" stroke="#1D5B9E" stroke-width="1.8"/>
+    </svg>`,
+  ];
+  return scenes[index % scenes.length];
+}
+
 function renderHeaderAndNav() {
   const header = document.querySelector('.app-header');
   const subtitle = document.getElementById('header-subtitle');
@@ -185,9 +251,9 @@ function renderHeaderAndNav() {
   header.classList.toggle('admin-mode', isAdmin);
 
   if (isAdmin) {
-    subtitle.textContent = 'โหมดผู้ดูแลระบบ (Admin)';
+    subtitle.textContent = 'ผู้ดูแลระบบ (Admin)';
   } else if (state.user) {
-    subtitle.textContent = `สมาชิก: ${state.user.full_name}`;
+    subtitle.textContent = `สมาชิก · ${state.user.full_name}`;
   } else {
     subtitle.textContent = 'ระบบยืม-คืนหนังสือเคลื่อนที่';
   }
@@ -195,8 +261,8 @@ function renderHeaderAndNav() {
   if (state.user) {
     authChip.innerHTML = `
       <button type="button" class="auth-chip" id="btn-logout" title="ออกจากระบบ">
-        <span>${isAdmin ? '🛡️' : '👤'} ${escapeHtml(state.user.username)}</span>
-        <span>ออก</span>
+        <span>${escapeHtml(state.user.username)}</span>
+        <span>· ออก</span>
       </button>
     `;
     document.getElementById('btn-logout').addEventListener('click', () => {
@@ -207,7 +273,7 @@ function renderHeaderAndNav() {
   } else {
     authChip.innerHTML = `
       <button type="button" class="auth-chip" id="btn-go-login">
-        <span>🔑 เข้าสู่ระบบ</span>
+        <span>เข้าสู่ระบบ</span>
       </button>
     `;
     document.getElementById('btn-go-login').addEventListener('click', () => {
@@ -215,35 +281,60 @@ function renderHeaderAndNav() {
     });
   }
 
-  const navItems = isAdmin
+  const slots = isAdmin
     ? [
-        { id: 'home', icon: '🏠', label: 'หน้าหลัก' },
-        { id: 'books', icon: '📚', label: 'หนังสือ' },
-        { id: 'admin-borrowed', icon: '📋', label: 'ถูกยืม' },
-        { id: 'admin-add-book', icon: '➕', label: 'เพิ่มหนังสือ' },
-        { id: 'admin-members', icon: '👥', label: 'สมาชิก' },
+        { id: 'home', icon: NAV_SVGS.home, label: 'หน้าหลัก' },
+        { id: 'books', icon: NAV_SVGS.books, label: 'หนังสือ' },
+        { id: 'admin-add-book', icon: NAV_SVGS.add, label: 'เพิ่มหนังสือ', fab: true },
+        { id: 'admin-borrowed', icon: NAV_SVGS.borrowed, label: 'ถูกยืม' },
+        { id: 'admin-members', icon: NAV_SVGS.members, label: 'สมาชิก' },
       ]
     : state.user
       ? [
-          { id: 'home', icon: '🏠', label: 'หน้าหลัก' },
-          { id: 'books', icon: '📚', label: 'หนังสือ' },
-          { id: 'borrow', icon: '📖', label: 'ยืมหนังสือ' },
-          { id: 'return', icon: '↩️', label: 'คืนหนังสือ' },
-          { id: 'history', icon: '🕒', label: 'ประวัติ' },
+          { id: 'home', icon: NAV_SVGS.home, label: 'หน้าหลัก' },
+          { id: 'books', icon: NAV_SVGS.books, label: 'หนังสือ' },
+          { id: 'borrow', icon: NAV_SVGS.borrow, label: 'ยืมหนังสือ', fab: true },
+          { id: 'return', icon: NAV_SVGS.return, label: 'คืนหนังสือ' },
+          { id: 'history', icon: NAV_SVGS.history, label: 'ประวัติ' },
         ]
       : [
-          { id: 'home', icon: '🏠', label: 'หน้าหลัก' },
-          { id: 'books', icon: '📚', label: 'หนังสือ' },
-          { id: 'borrow', icon: '📖', label: 'ยืม/คืน' },
-          { id: 'auth', icon: '🔑', label: 'เข้าสู่ระบบ' },
+          { id: 'home', icon: NAV_SVGS.home, label: 'หน้าหลัก' },
+          { id: 'books', icon: NAV_SVGS.books, label: 'หนังสือ' },
+          { id: 'borrow', icon: NAV_SVGS.borrow, label: 'ยืม/คืน', fab: true },
+          { id: 'auth', authTab: 'register', icon: NAV_SVGS.register, label: 'สมัคร' },
+          { id: 'auth', authTab: 'login', icon: NAV_SVGS.auth, label: 'เข้าสู่ระบบ' },
         ];
 
-  nav.innerHTML = navItems
+  nav.innerHTML = slots
     .map((item) => {
-      const active = state.route === item.id;
-      const cls = active ? (isAdmin ? 'active admin-active' : 'active') : '';
+      const isActive = item.authTab
+        ? state.route === 'auth' && state.authTab === item.authTab
+        : state.route === item.id;
+
+      if (item.fab) {
+        return `
+          <div class="nav-center-slot">
+            <button
+              type="button"
+              class="nav-center-fab ${isActive ? 'active-fab' : ''}"
+              data-route="${item.id}"
+              title="${item.label}"
+              aria-label="${item.label}"
+            >
+              ${item.icon}
+            </button>
+          </div>
+        `;
+      }
+
+      const cls = isActive ? (isAdmin ? 'active admin-active' : 'active') : '';
       return `
-        <button type="button" class="nav-item ${cls}" data-route="${item.id}">
+        <button
+          type="button"
+          class="nav-item ${cls}"
+          data-route="${item.id}"
+          ${item.authTab ? `data-authtab="${item.authTab}"` : ''}
+        >
           <span class="nav-icon">${item.icon}</span>
           <span>${item.label}</span>
         </button>
@@ -252,16 +343,18 @@ function renderHeaderAndNav() {
     .join('');
 
   nav.querySelectorAll('[data-route]').forEach((btn) => {
-    btn.addEventListener('click', () => navigate(btn.dataset.route));
+    btn.addEventListener('click', () => {
+      navigate(btn.dataset.route, btn.dataset.authtab ? { authTab: btn.dataset.authtab } : {});
+    });
   });
 }
 
 function renderBookCard(book, { showBorrowButton = true } = {}) {
   const isAvailable = book.status === 'available';
   const statusBadge = isAvailable
-    ? '<span class="badge badge-available">● หนังสือว่าง สามารถยืมได้</span>'
+    ? '<span class="badge badge-available">● ว่างให้ยืม</span>'
     : `<span class="badge badge-borrowed">● ถูกยืมแล้ว${
-        book.active_due_date ? ` (คืน ${formatThaiDate(book.active_due_date)})` : ''
+        book.active_due_date ? ` · คืน ${formatThaiDate(book.active_due_date)}` : ''
       }</span>`;
 
   const actionHtml =
@@ -271,14 +364,14 @@ function renderBookCard(book, { showBorrowButton = true } = {}) {
 
   return `
     <article class="book-card">
-      <div class="book-cover" style="background: ${escapeHtml(book.cover_color || '#2563eb')}">
-        <span class="book-cover-icon">📘</span>
+      <div class="book-cover" style="background: ${escapeHtml(book.cover_color || '#1D5B9E')}">
+        <span class="book-cover-icon">📖</span>
         <span>#${book.book_id}</span>
       </div>
       <div class="book-info">
         <div class="book-title">${escapeHtml(book.title)}</div>
-        <div class="book-meta">ผู้แต่ง: ${escapeHtml(book.author)}</div>
-        <div class="book-meta">ISBN: ${escapeHtml(book.isbn)} • <span class="badge badge-category">${escapeHtml(book.category_name)}</span></div>
+        <div class="book-meta">${escapeHtml(book.author)}</div>
+        <div class="book-meta">ISBN ${escapeHtml(book.isbn)} · <span class="badge badge-category">${escapeHtml(book.category_name)}</span></div>
         <div class="book-footer">
           ${statusBadge}
           ${actionHtml}
@@ -292,53 +385,91 @@ function renderHome(main) {
   const isAdmin = state.user?.role === 'admin';
   const greeting = state.user
     ? `สวัสดีคุณ ${escapeHtml(state.user.full_name)}`
-    : 'ยินดีต้อนรับสู่ระบบห้องสมุด';
+    : 'คลังหนังสือพร้อมให้บริการ';
 
   const heroSub = isAdmin
-    ? 'จัดการข้อมูลสมาชิก เพิ่มรายการหนังสือ และติดตามหนังสือที่ถูกยืมแบบเรียลไทม์'
+    ? 'จัดการสมาชิก เพิ่มรายการหนังสือ และติดตามสถานะการยืม'
     : state.user
-      ? 'เลือกดูหนังสือที่ว่างอยู่ ทำรายการยืม-คืน และติดตามประวัติได้ทันที'
-      : 'ระบบการยืม-คืนหนังสือบนอุปกรณ์เคลื่อนที่ เชื่อมต่อฐานข้อมูล SQLite';
+      ? 'เลือกหนังสือที่สนใจ ยืม-คืน และตรวจประวัติได้ในที่เดียว'
+      : 'ค้นหาหนังสือ ตรวจสถานะว่าง และยืม-คืนผ่านอุปกรณ์เคลื่อนที่';
 
   const quickActions = isAdmin
     ? [
-        { route: 'admin-add-book', icon: '➕', cls: 'admin', title: 'เพิ่มรายการหนังสือ', sub: 'บันทึกหนังสือใหม่ลงฐานข้อมูล' },
-        { route: 'admin-borrowed', icon: '📋', cls: 'amber', title: 'หนังสือที่ถูกยืม', sub: 'ตรวจสอบผู้ยืมและกำหนดคืน' },
-        { route: 'admin-members', icon: '👥', cls: 'admin', title: 'ข้อมูลสมาชิก', sub: 'รายชื่อสมาชิกทั้งหมดในระบบ' },
-        { route: 'books', icon: '📚', cls: '', title: 'รายการหนังสือทั้งหมด', sub: 'ดูหนังสือและสถานะล่าสุด' },
+        { route: 'admin-add-book', icon: '➕', cls: 'admin', title: 'เพิ่มหนังสือใหม่', sub: 'บันทึกลงฐานข้อมูล' },
+        { route: 'admin-borrowed', icon: '📋', cls: '', title: 'หนังสือที่ถูกยืม', sub: 'ตรวจผู้ยืมและกำหนดคืน' },
+        { route: 'admin-members', icon: '👥', cls: 'admin', title: 'รายชื่อสมาชิก', sub: 'ดูข้อมูลสมาชิกทั้งหมด' },
+        { route: 'books', icon: '📚', cls: 'neutral', title: 'คลังหนังสือ', sub: 'ค้นหาและดูสถานะ' },
       ]
     : state.user
       ? [
-          { route: 'borrow', icon: '📖', cls: '', title: 'ยืมหนังสือ', sub: 'เลือกหนังสือว่างเพื่อทำรายการยืม' },
-          { route: 'return', icon: '↩️', cls: 'green', title: 'คืนหนังสือ', sub: 'ส่งคืนหนังสือที่กำลังยืมอยู่' },
-          { route: 'history', icon: '🕒', cls: 'amber', title: 'ประวัติการยืม-คืน', sub: 'ตรวจสอบรายการย้อนหลังทั้งหมด' },
-          { route: 'books', icon: '📚', cls: '', title: 'หนังสือทั้งหมด', sub: 'ค้นหาและตรวจสถานะหนังสือ' },
+          { route: 'borrow', icon: '📖', cls: '', title: 'ยืมหนังสือ', sub: 'เลือกเล่มที่ว่างอยู่' },
+          { route: 'return', icon: '↩️', cls: '', title: 'คืนหนังสือ', sub: 'ส่งคืนเล่มที่ยืมอยู่' },
+          { route: 'history', icon: '🕒', cls: 'neutral', title: 'ประวัติยืม-คืน', sub: 'ดูรายการย้อนหลัง' },
+          { route: 'books', icon: '📚', cls: 'neutral', title: 'คลังหนังสือ', sub: 'ค้นหาตามหมวดหมู่' },
         ]
       : [
-          { route: 'books', icon: '📚', cls: '', title: 'รายการหนังสือทั้งหมด', sub: 'ตรวจสอบสถานะว่าง / ถูกยืม' },
-          { route: 'auth', authTab: 'register', icon: '📝', cls: 'green', title: 'สมัครสมาชิก', sub: 'ลงทะเบียนผู้ใช้งานระบบใหม่' },
-          { route: 'auth', authTab: 'login', icon: '🔑', cls: '', title: 'เข้าสู่ระบบสมาชิก', sub: 'เข้าใช้งานเพื่อยืม-คืนหนังสือ' },
-          { route: 'auth', authTab: 'admin', icon: '🛡️', cls: 'admin', title: 'ผู้ดูแลระบบ (Admin)', sub: 'จัดการสมาชิกและรายการหนังสือ' },
+          { route: 'books', icon: '📚', cls: '', title: 'ดูหนังสือทั้งหมด', sub: 'ตรวจสถานะว่าง / ถูกยืม' },
+          { route: 'auth', authTab: 'login', icon: '🔑', cls: '', title: 'เข้าสู่ระบบสมาชิก', sub: 'เพื่อทำรายการยืม-คืน' },
+          { route: 'auth', authTab: 'register', icon: '📝', cls: 'neutral', title: 'สมัครสมาชิกใหม่', sub: 'ลงทะเบียนผู้ใช้งาน' },
+          { route: 'auth', authTab: 'admin', icon: '🛡️', cls: 'admin', title: 'ผู้ดูแล (Admin)', sub: 'จัดการคลังและสมาชิก' },
         ];
 
-  const featuredBooks = state.books.slice(0, 3);
+  const categoryCounts = new Map();
+  for (const b of state.books) {
+    const entry = categoryCounts.get(b.category_id) || { total: 0, available: 0 };
+    entry.total += 1;
+    if (b.status === 'available') entry.available += 1;
+    categoryCounts.set(b.category_id, entry);
+  }
+
+  const featuredBooks = state.books.slice(0, 4);
 
   main.innerHTML = `
     <div class="section-stack">
-      <section class="hero-card ${isAdmin ? 'admin-hero' : ''}">
-        <span class="hero-badge">${isAdmin ? '🛡️ Admin Dashboard' : '📱 Mobile Web App'}</span>
-        <h2 class="hero-title">${greeting}</h2>
-        <p class="hero-text">${heroSub}</p>
-        <div class="stats-grid">
-          <div class="stat-box">
-            <div class="stat-value">${state.stats.total_books}</div>
-            <div class="stat-label">หนังสือทั้งหมด</div>
+      <div class="search-box">
+        <span class="search-icon">${NAV_SVGS.search}</span>
+        <input
+          type="search"
+          id="home-search-input"
+          class="search-input"
+          placeholder="ค้นหาชื่อหนังสือ ผู้แต่ง หรือ ISBN..."
+          value="${escapeHtml(state.bookFilter.q)}"
+        />
+      </div>
+
+      <div class="chip-row">
+        <button type="button" class="chip active" data-home-status="all">
+          <span>ทั้งหมด</span>
+          <span class="chip-count">${state.stats.total_books}</span>
+        </button>
+        <button type="button" class="chip" data-home-status="available">
+          <span>ว่างให้ยืม</span>
+          <span class="chip-count">${state.stats.available_books}</span>
+        </button>
+        <button type="button" class="chip" data-home-status="borrowed">
+          <span>ถูกยืมแล้ว</span>
+          <span class="chip-count">${state.stats.borrowed_books}</span>
+        </button>
+      </div>
+
+      <section class="editorial-summary">
+        <div class="editorial-top">
+          <div>
+            <div class="editorial-eyebrow">${isAdmin ? 'ADMIN WORKSPACE' : 'CURATED LIBRARY'}</div>
+            <h2 class="editorial-greeting">${greeting}</h2>
+            <p class="editorial-sub">${heroSub}</p>
           </div>
-          <div class="stat-box">
+        </div>
+        <div class="stats-strip">
+          <div class="stat-pill">
+            <div class="stat-value">${state.stats.total_books}</div>
+            <div class="stat-label">ทั้งหมด</div>
+          </div>
+          <div class="stat-pill highlight">
             <div class="stat-value">${state.stats.available_books}</div>
             <div class="stat-label">ว่างให้ยืม</div>
           </div>
-          <div class="stat-box">
+          <div class="stat-pill">
             <div class="stat-value">${state.stats.borrowed_books}</div>
             <div class="stat-label">ถูกยืมแล้ว</div>
           </div>
@@ -346,8 +477,35 @@ function renderHome(main) {
       </section>
 
       <section>
-        <div class="page-title-row" style="margin-bottom: 10px;">
-          <h3 class="page-title" style="font-size: 16px;">เมนูหลัก</h3>
+        <div class="section-header-row" style="margin-bottom: 8px;">
+          <h3 class="section-kicker">COLLECTIONS · หมวดหมู่</h3>
+          <button type="button" class="link-action" id="btn-see-all-collections">ดูทั้งหมด ${state.categories.length} ›</button>
+        </div>
+        <div class="collections-scroll">
+          ${state.categories
+            .map((cat, idx) => {
+              const counts = categoryCounts.get(cat.category_id) || { total: 0, available: 0 };
+              return `
+                <button type="button" class="collection-card" data-collection-cat="${cat.category_id}">
+                  <div class="collection-arch">
+                    ${renderCollectionIllustration(idx)}
+                  </div>
+                  <div class="collection-title">${escapeHtml(cat.category_name)}</div>
+                  <div class="collection-meta">
+                    <span>${counts.total} เล่ม</span>
+                    <span>•</span>
+                    <span class="blue-accent">ว่าง ${counts.available}</span>
+                  </div>
+                </button>
+              `;
+            })
+            .join('')}
+        </div>
+      </section>
+
+      <section>
+        <div class="section-header-row" style="margin-bottom: 8px;">
+          <h3 class="section-kicker">QUICK ACTIONS · เมนูลัด</h3>
         </div>
         <div class="action-grid">
           ${quickActions
@@ -355,8 +513,10 @@ function renderHome(main) {
               (a) => `
             <button type="button" class="action-tile" data-nav="${a.route}" data-authtab="${a.authTab || ''}">
               <div class="tile-icon ${a.cls}">${a.icon}</div>
-              <div class="tile-title">${a.title}</div>
-              <div class="tile-sub">${a.sub}</div>
+              <div>
+                <div class="tile-title">${a.title}</div>
+                <div class="tile-sub">${a.sub}</div>
+              </div>
             </button>
           `
             )
@@ -364,20 +524,75 @@ function renderHome(main) {
         </div>
       </section>
 
-      <section class="section-stack">
-        <div class="page-title-row">
-          <h3 class="page-title" style="font-size: 16px;">หนังสือล่าสุดในระบบ</h3>
-          <button type="button" class="btn btn-outline btn-sm" id="btn-view-all-books">ดูทั้งหมด →</button>
+      <section>
+        <div class="section-header-row" style="margin-bottom: 8px;">
+          <h3 class="section-kicker">UP NEXT · หนังสือแนะนำ</h3>
+          <button type="button" class="link-action" id="btn-view-all-books">ดูทั้งหมด ${state.stats.total_books} ›</button>
         </div>
-        ${featuredBooks.map((b) => renderBookCard(b)).join('')}
+        <div class="queue-list">
+          ${featuredBooks
+            .map((b) => {
+              const isAvail = b.status === 'available';
+              return `
+                <div class="queue-row">
+                  <div class="queue-thumb" style="background: ${escapeHtml(b.cover_color || '#1D5B9E')}">
+                    <span>📖</span>
+                    <span>#${b.book_id}</span>
+                  </div>
+                  <div class="queue-info">
+                    <div class="queue-title">${escapeHtml(b.title)}</div>
+                    <div class="queue-meta">${escapeHtml(b.author)} • ${escapeHtml(b.category_name)}</div>
+                  </div>
+                  ${
+                    isAvail && state.user?.role !== 'admin'
+                      ? `<button type="button" class="queue-status-btn" data-borrow-id="${b.book_id}">ยืมได้ ›</button>`
+                      : isAvail
+                        ? `<span class="queue-status-btn" style="cursor:default;">ว่าง</span>`
+                        : `<span class="queue-status-muted">${b.active_due_date ? `คืน ${formatThaiDate(b.active_due_date)}` : 'ถูกยืม'}</span>`
+                  }
+                </div>
+              `;
+            })
+            .join('')}
+        </div>
       </section>
     </div>
   `;
+
+  const homeSearch = document.getElementById('home-search-input');
+  homeSearch.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      state.bookFilter.q = homeSearch.value;
+      navigate('books');
+    }
+  });
+
+  main.querySelectorAll('[data-home-status]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.bookFilter.status = btn.dataset.homeStatus;
+      state.bookFilter.categoryId = 'all';
+      navigate('books');
+    });
+  });
+
+  main.querySelectorAll('[data-collection-cat]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.bookFilter.categoryId = btn.dataset.collectionCat;
+      state.bookFilter.status = 'all';
+      navigate('books');
+    });
+  });
 
   main.querySelectorAll('[data-nav]').forEach((btn) => {
     btn.addEventListener('click', () => {
       navigate(btn.dataset.nav, btn.dataset.authtab ? { authTab: btn.dataset.authtab } : {});
     });
+  });
+  document.getElementById('btn-see-all-collections').addEventListener('click', () => {
+    state.bookFilter.categoryId = 'all';
+    state.bookFilter.status = 'all';
+    navigate('books');
   });
   document.getElementById('btn-view-all-books').addEventListener('click', () => navigate('books'));
   bindBorrowButtons(main);
@@ -387,12 +602,12 @@ function renderBooks(main) {
   main.innerHTML = `
     <div class="section-stack">
       <div>
-        <h2 class="page-title">รายการหนังสือทั้งหมด</h2>
-        <p class="page-desc">ดึงข้อมูลจากฐานข้อมูล SQLite พร้อมแสดงสถานะแบบเรียลไทม์</p>
+        <h2 class="page-title">คลังหนังสือทั้งหมด</h2>
+        <p class="page-desc">ค้นหาและตรวจสอบสถานะการยืม-คืนแบบเรียลไทม์</p>
       </div>
 
       <div class="search-box">
-        <span class="search-icon">🔍</span>
+        <span class="search-icon">${NAV_SVGS.search}</span>
         <input
           type="search"
           id="book-search-input"
@@ -403,9 +618,18 @@ function renderBooks(main) {
       </div>
 
       <div class="chip-row" id="status-chips">
-        <button type="button" class="chip ${state.bookFilter.status === 'all' ? 'active' : ''}" data-status="all">ทั้งหมด (${state.stats.total_books})</button>
-        <button type="button" class="chip ${state.bookFilter.status === 'available' ? 'active' : ''}" data-status="available">ว่างสามารถยืมได้ (${state.stats.available_books})</button>
-        <button type="button" class="chip ${state.bookFilter.status === 'borrowed' ? 'active' : ''}" data-status="borrowed">ถูกยืมแล้ว (${state.stats.borrowed_books})</button>
+        <button type="button" class="chip ${state.bookFilter.status === 'all' ? 'active' : ''}" data-status="all">
+          <span>ทั้งหมด</span>
+          <span class="chip-count">${state.stats.total_books}</span>
+        </button>
+        <button type="button" class="chip ${state.bookFilter.status === 'available' ? 'active' : ''}" data-status="available">
+          <span>ว่างให้ยืม</span>
+          <span class="chip-count">${state.stats.available_books}</span>
+        </button>
+        <button type="button" class="chip ${state.bookFilter.status === 'borrowed' ? 'active' : ''}" data-status="borrowed">
+          <span>ถูกยืมแล้ว</span>
+          <span class="chip-count">${state.stats.borrowed_books}</span>
+        </button>
       </div>
 
       <div class="chip-row" id="category-chips">
@@ -680,7 +904,7 @@ function renderBorrowScreen(main) {
           ${
             selectedBook
               ? `
-            <div style="background:#f8fafc; border:1px solid var(--border); border-radius:12px; padding:12px; margin-bottom:14px;">
+            <div style="background:var(--bg-app); border:1px solid var(--border); border-radius:12px; padding:12px; margin-bottom:14px;">
               <div style="font-size:13px; font-weight:700; margin-bottom:6px;">สรุปรายการยืม</div>
               <div class="divider-row"><span>หนังสือ</span><strong>${escapeHtml(selectedBook.title)}</strong></div>
               <div class="divider-row"><span>ผู้ยืม</span><strong>${escapeHtml(state.user.full_name)}</strong></div>
@@ -1101,7 +1325,7 @@ async function openDbModal() {
   }
 
   body.innerHTML = `
-    <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:12px; padding:12px; font-size:12.5px;">
+    <div style="background:var(--primary-light); border:1px solid var(--primary-border); border-radius:12px; padding:12px; font-size:12.5px; color:var(--ink);">
       <strong>ความสัมพันธ์ของฐานข้อมูล (ER-Diagram Summary)</strong>
       <ul style="margin:6px 0 0 18px; display:flex; flex-direction:column; gap:3px;">
         <li><code>categories (1)</code> ──▶ <code>(N) books</code> ผ่าน <code>category_id</code></li>
