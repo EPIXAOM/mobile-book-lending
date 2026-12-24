@@ -1,6 +1,13 @@
 const STORAGE_TOKEN_KEY = 'smart_library_token';
 const STORAGE_VIEW_MODE_KEY = 'smart_library_view_mode';
 
+// GitHub Pages ให้บริการได้เฉพาะไฟล์ static จึงใช้ API จำลองในเบราว์เซอร์แทน server.js
+// (ทดลองบนเครื่องได้ด้วย ?demo=1)
+const demoApi =
+  location.hostname.endsWith('.github.io') || new URLSearchParams(location.search).has('demo')
+    ? DemoApi.createDemoApi(localStorage)
+    : null;
+
 const state = {
   route: 'home',
   authTab: 'login', // 'login' | 'register' | 'admin'
@@ -84,6 +91,14 @@ function showToast(message, type = 'info') {
 }
 
 async function apiFetch(url, options = {}) {
+  if (demoApi) {
+    return demoApi.handle(url, {
+      method: options.method,
+      token: state.token,
+      body: options.body ? JSON.parse(options.body) : undefined,
+    });
+  }
+
   const headers = {
     'Content-Type': 'application/json',
     ...(options.headers || {}),
@@ -1540,6 +1555,7 @@ document.getElementById('db-modal').addEventListener('click', (e) => {
 });
 
 (async function bootstrap() {
+  document.getElementById('demo-notice').hidden = !demoApi;
   try {
     await loadInitialData();
   } catch (err) {

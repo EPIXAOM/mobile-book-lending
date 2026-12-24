@@ -7,6 +7,7 @@ const STATIC_DIR = path.join(__dirname, '..');
 const STATIC_FILES = new Set([
   '/index.html',
   '/app.js',
+  '/demo-api.js',
   '/styles.css',
   '/manifest.json',
 ]);

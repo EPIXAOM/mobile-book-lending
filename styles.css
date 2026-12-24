@@ -191,6 +191,14 @@ body {
   margin-top: 1px;
 }
 
+.demo-notice {
+  padding: 4px 12px;
+  font-size: 11px;
+  text-align: center;
+  color: #1e1a16;
+  background: #fdeec4;
+}
+
 .app-header.admin-mode .brand-subtitle {
   color: var(--primary);
   font-weight: 600;
