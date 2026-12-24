@@ -2,39 +2,34 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#1D5B9E" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#ffffff" />
   <title>Smart Library — ระบบยืม-คืนหนังสือเคลื่อนที่</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=Noto+Serif+Thai:wght@500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
   <div class="desktop-backdrop">
     <div class="mobile-shell" id="app-shell">
-      <!-- Minimalist Editorial Top Bar -->
+      <!-- Top Bar -->
       <header class="app-header">
-        <button type="button" class="header-icon-btn" id="btn-open-db" title="โครงสร้างฐานข้อมูลและ ER-Diagram" aria-label="โครงสร้างฐานข้อมูล">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
-            <path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"></path>
-            <path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3"></path>
+        <button type="button" class="brand" id="brand-home">
+          <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
+            <rect width="30" height="30" rx="7" fill="#1d4ed8"></rect>
+            <path d="M8 7h4v16H8zM13.5 7h4v16h-4z" fill="#fff"></path>
+            <path d="m19 8.2 3.7-1 3.2 14.6-3.7 1z" fill="#ffd166"></path>
           </svg>
-          <span>DB</span>
+          <span>
+            <span class="brand-title">Smart Library</span>
+            <span class="brand-subtitle" id="header-subtitle">ระบบยืม-คืนหนังสือ</span>
+          </span>
         </button>
 
-        <div class="header-center" id="brand-home" role="button" tabindex="0">
-          <div class="brand-ornament-row">
-            <span class="ornament-flourish" aria-hidden="true">»»</span>
-            <h1 class="brand-title">THE LIBRARY</h1>
-            <span class="ornament-flourish" aria-hidden="true">««</span>
-          </div>
-          <p class="brand-subtitle" id="header-subtitle">ระบบยืม-คืนหนังสือเคลื่อนที่</p>
-        </div>
-
         <div class="header-actions">
+          <button type="button" class="view-toggle-btn" id="btn-open-db" title="โครงสร้างฐานข้อมูลและ ER-Diagram">ฐานข้อมูล</button>
           <button type="button" class="view-toggle-btn" id="btn-toggle-view" title="สลับมุมมอง PC / มือถือ"></button>
           <div id="header-auth-chip"></div>
         </div>
@@ -43,7 +38,7 @@
       <!-- Toast Notification -->
       <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-      <div class="demo-notice" id="demo-notice" hidden>โหมดสาธิต: ข้อมูลเก็บเฉพาะในเบราว์เซอร์นี้ โปรดอย่าใช้รหัสผ่านจริง</div>
+      <div class="demo-notice" id="demo-notice" hidden>โหมดสาธิต ข้อมูลอยู่ในเบราว์เซอร์นี้ อย่าใช้รหัสผ่านจริง</div>
 
       <!-- Shell Body: PC Sidebar + Main Viewport -->
       <div class="shell-body">
@@ -51,10 +46,13 @@
         <main class="app-main" id="app-main"></main>
       </div>
 
-      <!-- Bookfolio-style Bottom Navigation Bar with Floating Center Action -->
+      <!-- Bottom Navigation (mobile) -->
       <nav class="bottom-nav" id="bottom-nav" aria-label="เมนูหลัก"></nav>
     </div>
   </div>
+
+  <!-- Book Details & Cover Upload -->
+  <dialog class="book-dialog" id="book-dialog" aria-labelledby="book-dialog-title"></dialog>
 
   <!-- Database & ER-Diagram Modal -->
   <div class="modal-overlay hidden" id="db-modal" role="dialog" aria-modal="true" aria-labelledby="db-modal-title">

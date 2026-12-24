@@ -35,6 +35,12 @@ function initDatabase(dbPath = DEFAULT_DB_PATH) {
   const schemaSql = fs.readFileSync(SCHEMA_PATH, 'utf8');
   db.exec(schemaSql);
 
+  // Upgrade databases created before cover images were supported.
+  const bookColumns = db.prepare('PRAGMA table_info(books)').all();
+  if (!bookColumns.some((column) => column.name === 'cover_image')) {
+    db.exec('ALTER TABLE books ADD COLUMN cover_image TEXT DEFAULT NULL;');
+  }
+
   const userCount = db.prepare('SELECT COUNT(*) AS count FROM users').get().count;
   if (userCount === 0) {
     const seedSql = fs.readFileSync(SEED_PATH, 'utf8');

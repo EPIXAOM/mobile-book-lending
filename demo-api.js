@@ -9,9 +9,21 @@
 })(globalThis, () => {
   const DB_KEY = 'smart_library_demo_db_v1';
   const DAY_MS = 24 * 60 * 60 * 1000;
+  const MAX_COVER_LENGTH = 600000;
 
   function fail(status, message) {
     throw Object.assign(new Error(message), { status });
+  }
+
+  // กติกาเดียวกับ normalizeCoverImage ใน src/app.js
+  function normalizeCoverImage(value) {
+    if (value === undefined || value === null || value === '') return null;
+    const isImage =
+      typeof value === 'string' &&
+      value.length <= MAX_COVER_LENGTH &&
+      /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value);
+    if (!isImage) fail(400, 'รูปหน้าปกต้องเป็นไฟล์ JPG, PNG หรือ WebP และมีขนาดไม่เกินกำหนด');
+    return value;
   }
 
   // YYYY-MM-DD HH:MM:SS (เวลาท้องถิ่น) เหมือน formatSqlDateTime ใน src/db.js
@@ -55,7 +67,7 @@
           [5, '978-616-111-005-9', 'เจ้าชายน้อย (The Little Prince)', 'Antoine de Saint-Exupéry', 4, '#e11d48', 'borrowed', '2026-12-01 08:20:00'],
           [6, '978-616-111-006-6', 'สถาปัตยกรรมเว็บสมัยใหม่และ REST API', 'ศ.นพดล ซอฟต์แวร์', 1, '#0284c7', 'available', '2026-12-01 08:25:00'],
         ]
-      ),
+      ).map((book) => ({ ...book, cover_image: null })),
       borrow_records: toRows(
         ['record_id', 'user_id', 'book_id', 'borrow_date', 'due_date', 'return_date', 'status'],
         [
@@ -113,7 +125,7 @@
       try {
         storage.setItem(DB_KEY, JSON.stringify(db));
       } catch {
-        fail(507, 'เบราว์เซอร์ไม่อนุญาตให้บันทึกข้อมูลลงเครื่อง');
+        fail(507, 'บันทึกไม่สำเร็จ พื้นที่เก็บข้อมูลของเบราว์เซอร์เต็มหรือถูกปิดกั้น');
       }
     }
 
@@ -130,13 +142,14 @@
         findUser(Number(/^demo\.(\d+)$/.exec(token || '')?.[1])) || fail(401, message);
       const session = (user) => ({ user: publicUser(user), token: `demo.${user.user_id}` });
       const withBook = (record) => {
-        const { isbn, title, author, cover_color, category_id } = findBook(record.book_id);
+        const { isbn, title, author, cover_color, cover_image, category_id } = findBook(record.book_id);
         return {
           ...record,
           isbn,
           title,
           author,
           cover_color,
+          cover_image,
           category_name: categoryName(category_id),
           is_overdue: Number(
             record.status === 'borrowed' && record.due_date < formatDateTime(new Date())
@@ -367,6 +380,7 @@
             cover_color: /^#[0-9a-fA-F]{6}$/.test(color) ? color : '#2563eb',
             status: 'available',
             created_at: formatDateTime(new Date()),
+            cover_image: normalizeCoverImage(body.cover_image),
           };
           db.books.push(book);
           save(db);
@@ -374,6 +388,14 @@
             message: 'เพิ่มรายการหนังสือใหม่สำเร็จ',
             book: { ...book, category_name: categoryName(category_id) },
           };
+        }
+
+        case 'PUT /api/admin/books/cover': {
+          const cover_image = normalizeCoverImage(body.cover_image);
+          const book = findBook(Number(body.bookId)) || fail(404, 'ไม่พบหนังสือในระบบ');
+          book.cover_image = cover_image;
+          save(db);
+          return { message: cover_image ? 'บันทึกรูปหน้าปกแล้ว' : 'ลบรูปหน้าปกแล้ว' };
         }
 
         case 'GET /api/admin/borrowed':

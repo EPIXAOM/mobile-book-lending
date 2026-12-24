@@ -11,7 +11,7 @@ function setup() {
   });
   const post = (url, body, token) => api.handle(url, { method: 'POST', body, token });
   const get = (url, token) => api.handle(url, { token });
-  return { data, post, get };
+  return { api, data, post, get };
 }
 
 test('demo seed matches database/seed.sql', () => {
@@ -58,7 +58,7 @@ test('demo member flow: register, login, borrow, return, history', async () => {
 });
 
 test('demo admin flow: portal check, members, add book, borrowed list', async () => {
-  const { post, get } = setup();
+  const { api, post, get } = setup();
   const member = { username: 'somchai', password: '123456' };
   await assert.rejects(post('/api/auth/login', { ...member, portal: 'admin' }), { status: 403 });
   const memberToken = (await post('/api/auth/login', member)).token;
@@ -73,6 +73,17 @@ test('demo admin flow: portal check, members, add book, borrowed list', async ()
   const book = { isbn: '978-1', title: 'ทดสอบ', author: 'ผู้แต่ง', category_id: 1 };
   assert.equal((await post('/api/admin/books', book, token)).book.status, 'available');
   await assert.rejects(post('/api/admin/books', book, token), { status: 409 });
+  const cover_image = 'data:image/png;base64,iVBORw0KGgo=';
+  const put = (body, t) =>
+    api.handle('/api/admin/books/cover', { method: 'PUT', body, token: t });
+  await assert.rejects(put({ bookId: 2, cover_image }, memberToken), { status: 403 });
+  await assert.rejects(put({ bookId: 2, cover_image: 'data:image/svg+xml;base64,AAAA' }, token), {
+    status: 400,
+  });
+  await assert.rejects(put({ bookId: 999, cover_image }, token), { status: 404 });
+  await put({ bookId: 2, cover_image }, token);
+  assert.equal((await get('/api/books')).books.find((b) => b.book_id === 2).cover_image, cover_image);
+
   const { borrowed } = await get('/api/admin/borrowed', token);
   assert.deepEqual(borrowed.map((r) => r.borrower_name), ['สุดา รักเรียน', 'สมชาย ใจดี']);
 });

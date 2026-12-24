@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS books (
     cover_color TEXT    NOT NULL DEFAULT '#2563eb',
     status      TEXT    NOT NULL DEFAULT 'available' CHECK (status IN ('available', 'borrowed')),
     created_at  TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+    cover_image TEXT    DEFAULT NULL, -- รูปหน้าปกแบบ data URL (NULL = ใช้ปกสีที่ระบบสร้างให้)
     FOREIGN KEY (category_id) REFERENCES categories(category_id) ON UPDATE CASCADE ON DELETE RESTRICT
 );
 

@@ -163,6 +163,7 @@ async function navigate(route, extra = {}) {
   state.route = route;
   if (extra.authTab) state.authTab = extra.authTab;
   if (extra.bookId) state.selectedBorrowBookId = extra.bookId;
+  if (route !== 'books') state.bookFilter = { q: '', categoryId: 'all', status: 'all' };
 
   try {
     if (route === 'home' || route === 'books' || route === 'borrow') {
@@ -213,56 +214,68 @@ function isPcMode() {
   return state.viewMode !== 'mobile';
 }
 
-function renderCollectionIllustration(index) {
-  const scenes = [
-    // Tech / Architecture
-    `<svg viewBox="0 0 160 120" xmlns="http://www.w3.org/2000/svg">
-      <rect width="160" height="120" fill="#DFECFA"/>
-      <circle cx="116" cy="34" r="18" fill="#FAF6EE" opacity="0.85"/>
-      <path d="M0 95 Q42 74 88 88 T160 82 L160 120 L0 120 Z" fill="#C4D8EE"/>
-      <rect x="42" y="42" width="44" height="58" rx="4" fill="#1D5B9E"/>
-      <rect x="48" y="49" width="32" height="22" rx="2" fill="#E8F2FC"/>
-      <path d="M55 60 L61 55 L61 65 Z M67 56 L73 60 L67 64 Z" fill="#1D5B9E"/>
-      <rect x="92" y="54" width="28" height="46" rx="3" fill="#2E73BA"/>
-      <line x1="98" y1="64" x2="114" y2="64" stroke="#FAF6EE" stroke-width="2.5" stroke-linecap="round"/>
-      <line x1="98" y1="72" x2="110" y2="72" stroke="#FAF6EE" stroke-width="2.5" stroke-linecap="round"/>
-      <path d="M0 103 L160 103 L160 120 L0 120 Z" fill="#1E1A16" opacity="0.1"/>
-    </svg>`,
-    // Self-Growth / Morning Sun & Books
-    `<svg viewBox="0 0 160 120" xmlns="http://www.w3.org/2000/svg">
-      <rect width="160" height="120" fill="#EAF1F8"/>
-      <circle cx="80" cy="48" r="24" fill="#BFD6EF"/>
-      <circle cx="80" cy="48" r="15" fill="#FAF6EE"/>
-      <path d="M0 88 Q50 68 95 85 T160 78 L160 120 L0 120 Z" fill="#9BBCE0"/>
-      <path d="M0 98 Q65 82 160 95 L160 120 L0 120 Z" fill="#2E73BA"/>
-      <rect x="54" y="84" width="52" height="10" rx="2" fill="#FAF6EE" stroke="#1D5B9E" stroke-width="1.5"/>
-      <rect x="60" y="75" width="40" height="9" rx="2" fill="#1D5B9E"/>
-    </svg>`,
-    // Science / Cosmos & Observatory
-    `<svg viewBox="0 0 160 120" xmlns="http://www.w3.org/2000/svg">
-      <rect width="160" height="120" fill="#1F3E66"/>
-      <circle cx="36" cy="30" r="2" fill="#FAF6EE"/>
-      <circle cx="122" cy="26" r="2.2" fill="#FAF6EE"/>
-      <circle cx="96" cy="40" r="1.4" fill="#BFD6EF"/>
-      <circle cx="52" cy="46" r="1.3" fill="#BFD6EF"/>
-      <circle cx="82" cy="36" r="16" fill="#5A94D1"/>
-      <ellipse cx="82" cy="36" rx="28" ry="6" transform="rotate(-14 82 36)" fill="none" stroke="#FAF6EE" stroke-width="2"/>
-      <path d="M0 92 Q45 78 92 90 T160 84 L160 120 L0 120 Z" fill="#2E73BA"/>
-      <path d="M58 94 A22 22 0 0 1 102 94 Z" fill="#FAF6EE"/>
-      <rect x="54" y="94" width="52" height="18" fill="#E8F2FC"/>
-    </svg>`,
-    // Literature / Classical Arches
-    `<svg viewBox="0 0 160 120" xmlns="http://www.w3.org/2000/svg">
-      <rect width="160" height="120" fill="#EFE8DA"/>
-      <circle cx="118" cy="32" r="14" fill="#C9DDF2"/>
-      <path d="M24 102 L24 54 A24 24 0 0 1 72 54 L72 102 Z" fill="#C7D9EC"/>
-      <path d="M76 102 L76 46 A26 26 0 0 1 128 46 L128 102 Z" fill="#2E73BA" opacity="0.9"/>
-      <path d="M84 102 L84 52 A18 18 0 0 1 120 52 L120 102 Z" fill="#FAF6EE"/>
-      <rect x="18" y="100" width="124" height="20" fill="#1D5B9E" opacity="0.88"/>
-      <path d="M52 72 Q80 62 108 72 L108 92 Q80 82 52 92 Z" fill="#FAF6EE" stroke="#1D5B9E" stroke-width="1.8"/>
-    </svg>`,
-  ];
-  return scenes[index % scenes.length];
+const COVER_MAX_WIDTH = 480;
+const COVER_MAX_HEIGHT = 720;
+
+// รูปปกที่อัปโหลด หรือปกตัวอักษรบนพื้นสีเมื่อยังไม่มีรูป
+function renderCover(book) {
+  if (book.cover_image) {
+    return `<span class="cover"><img src="${escapeHtml(book.cover_image)}" alt="" /></span>`;
+  }
+  return `
+    <span class="cover" aria-hidden="true">
+      <span class="cover-plain" style="--cover: ${escapeHtml(book.cover_color || '#1d4ed8')}">
+        <span class="cover-title">${escapeHtml(book.title)}</span>
+        <span class="cover-author">${escapeHtml(book.author)}</span>
+      </span>
+    </span>
+  `;
+}
+
+// ย่อรูปในเบราว์เซอร์ก่อนบันทึก ให้แต่ละปกมีขนาดเพียงหลักสิบ KB
+async function readCoverFile(file) {
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    throw new Error('รองรับเฉพาะไฟล์ JPG, PNG หรือ WebP');
+  }
+  const bitmap = await createImageBitmap(file).catch(() => {
+    throw new Error('เปิดไฟล์รูปนี้ไม่ได้ กรุณาเลือกรูปอื่น');
+  });
+  const scale = Math.min(1, COVER_MAX_WIDTH / bitmap.width, COVER_MAX_HEIGHT / bitmap.height);
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return canvas.toDataURL('image/jpeg', 0.82);
+}
+
+// ต่อช่องเลือกไฟล์และการลากรูปมาวาง เข้ากับ onCover(dataUrl)
+function bindCoverInput(input, dropZone, onCover, onError) {
+  const accept = async (file) => {
+    if (!file) return;
+    try {
+      onCover(await readCoverFile(file));
+    } catch (err) {
+      onError(err.message);
+    }
+  };
+  input.addEventListener('change', async () => {
+    await accept(input.files[0]);
+    input.value = '';
+  });
+  dropZone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dropZone.classList.add('dragging');
+  });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragging'));
+  dropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('dragging');
+    accept(e.dataTransfer.files[0]);
+  });
 }
 
 function renderHeaderAndNav() {
@@ -295,7 +308,7 @@ function renderHeaderAndNav() {
   } else if (state.user) {
     subtitle.textContent = `สมาชิก · ${state.user.full_name}`;
   } else {
-    subtitle.textContent = 'ระบบยืม-คืนหนังสือเคลื่อนที่';
+    subtitle.textContent = 'ระบบยืม-คืนหนังสือ';
   }
 
   if (state.user) {
@@ -420,7 +433,6 @@ function renderHeaderAndNav() {
         <span>${primaryAction.label}</span>
       </button>
 
-      <div class="sidebar-section-label">เมนูนำทาง</div>
       <div class="sidebar-nav">
         ${sideItems
           .map((item) => {
@@ -443,10 +455,9 @@ function renderHeaderAndNav() {
       </div>
 
       <div class="sidebar-footer">
-        <div class="sidebar-footer-title">Smart Library Workspace</div>
         <div>หนังสือในระบบ ${state.stats.total_books} เล่ม · ว่าง ${state.stats.available_books} เล่ม</div>
-        <button type="button" class="link-action" id="sidebar-open-db" style="text-align:left;">
-          ดูโครงสร้างฐานข้อมูล (ER) ›
+        <button type="button" class="link-action" id="sidebar-open-db">
+          โครงสร้างฐานข้อมูล
         </button>
       </div>
     `;
@@ -465,370 +476,323 @@ function renderHeaderAndNav() {
   }
 }
 
-function renderBookCard(book, { showBorrowButton = true } = {}) {
-  const isAvailable = book.status === 'available';
-  const statusBadge = isAvailable
-    ? '<span class="badge badge-available">● ว่างให้ยืม</span>'
-    : `<span class="badge badge-borrowed">● ถูกยืมแล้ว${
-        book.active_due_date ? ` · คืน ${formatThaiDate(book.active_due_date)}` : ''
-      }</span>`;
+function renderStatus(book) {
+  if (book.status === 'available') return '<span class="status available">ว่างให้ยืม</span>';
+  return `<span class="status borrowed">${
+    book.active_due_date ? `คืน ${formatThaiDate(book.active_due_date)}` : 'ถูกยืมแล้ว'
+  }</span>`;
+}
 
-  const actionHtml =
-    showBorrowButton && isAvailable && state.user?.role !== 'admin'
-      ? `<button type="button" class="btn btn-primary btn-sm" data-borrow-id="${book.book_id}">ยืมเล่มนี้</button>`
-      : '';
+const canBorrow = (book) => book.status === 'available' && state.user?.role !== 'admin';
 
+function renderBookCard(book) {
   return `
     <article class="book-card">
-      <div class="book-cover" style="background: ${escapeHtml(book.cover_color || '#1D5B9E')}">
-        <span class="book-cover-icon">📖</span>
-        <span>#${book.book_id}</span>
-      </div>
-      <div class="book-info">
-        <div class="book-title">${escapeHtml(book.title)}</div>
-        <div class="book-meta">${escapeHtml(book.author)}</div>
-        <div class="book-meta">ISBN ${escapeHtml(book.isbn)} · <span class="badge badge-category">${escapeHtml(book.category_name)}</span></div>
-        <div class="book-footer">
-          ${statusBadge}
-          ${actionHtml}
-        </div>
+      <button type="button" class="book-open" data-book-id="${book.book_id}">
+        ${renderCover(book)}
+        <span class="book-title">${escapeHtml(book.title)}</span>
+        <span class="book-meta">${escapeHtml(book.author)}</span>
+      </button>
+      <div class="book-footer">
+        ${renderStatus(book)}
+        ${
+          canBorrow(book)
+            ? `<button type="button" class="btn btn-outline btn-sm" data-borrow-id="${book.book_id}" aria-label="ยืม ${escapeHtml(book.title)}">ยืม</button>`
+            : ''
+        }
       </div>
     </article>
   `;
 }
 
-function renderHome(main) {
-  const isAdmin = state.user?.role === 'admin';
-  const greeting = state.user
-    ? `สวัสดีคุณ ${escapeHtml(state.user.full_name)}`
-    : 'คลังหนังสือพร้อมให้บริการ';
-
-  const heroSub = isAdmin
-    ? 'จัดการสมาชิก เพิ่มรายการหนังสือ และติดตามสถานะการยืม'
-    : state.user
-      ? 'เลือกหนังสือที่สนใจ ยืม-คืน และตรวจประวัติได้ในที่เดียว'
-      : 'ค้นหาหนังสือ ตรวจสถานะว่าง และยืม-คืนผ่านอุปกรณ์เคลื่อนที่';
-
-  const quickActions = isAdmin
-    ? [
-        { route: 'admin-add-book', icon: '➕', cls: 'admin', title: 'เพิ่มหนังสือใหม่', sub: 'บันทึกลงฐานข้อมูล' },
-        { route: 'admin-borrowed', icon: '📋', cls: '', title: 'หนังสือที่ถูกยืม', sub: 'ตรวจผู้ยืมและกำหนดคืน' },
-        { route: 'admin-members', icon: '👥', cls: 'admin', title: 'รายชื่อสมาชิก', sub: 'ดูข้อมูลสมาชิกทั้งหมด' },
-        { route: 'books', icon: '📚', cls: 'neutral', title: 'คลังหนังสือ', sub: 'ค้นหาและดูสถานะ' },
-      ]
-    : state.user
-      ? [
-          { route: 'borrow', icon: '📖', cls: '', title: 'ยืมหนังสือ', sub: 'เลือกเล่มที่ว่างอยู่' },
-          { route: 'return', icon: '↩️', cls: '', title: 'คืนหนังสือ', sub: 'ส่งคืนเล่มที่ยืมอยู่' },
-          { route: 'history', icon: '🕒', cls: 'neutral', title: 'ประวัติยืม-คืน', sub: 'ดูรายการย้อนหลัง' },
-          { route: 'books', icon: '📚', cls: 'neutral', title: 'คลังหนังสือ', sub: 'ค้นหาตามหมวดหมู่' },
-        ]
-      : [
-          { route: 'books', icon: '📚', cls: '', title: 'ดูหนังสือทั้งหมด', sub: 'ตรวจสถานะว่าง / ถูกยืม' },
-          { route: 'auth', authTab: 'login', icon: '🔑', cls: '', title: 'เข้าสู่ระบบสมาชิก', sub: 'เพื่อทำรายการยืม-คืน' },
-          { route: 'auth', authTab: 'register', icon: '📝', cls: 'neutral', title: 'สมัครสมาชิกใหม่', sub: 'ลงทะเบียนผู้ใช้งาน' },
-          { route: 'auth', authTab: 'admin', icon: '🛡️', cls: 'admin', title: 'ผู้ดูแล (Admin)', sub: 'จัดการคลังและสมาชิก' },
-        ];
-
-  const categoryCounts = new Map();
-  for (const b of state.books) {
-    const entry = categoryCounts.get(b.category_id) || { total: 0, available: 0 };
-    entry.total += 1;
-    if (b.status === 'available') entry.available += 1;
-    categoryCounts.set(b.category_id, entry);
-  }
-
-  const featuredBooks = state.books.slice(0, 4);
-
-  main.innerHTML = `
-    <div class="section-stack">
-      <div class="search-box">
-        <span class="search-icon">${NAV_SVGS.search}</span>
-        <input
-          type="search"
-          id="home-search-input"
-          class="search-input"
-          placeholder="ค้นหาชื่อหนังสือ ผู้แต่ง หรือ ISBN..."
-          value="${escapeHtml(state.bookFilter.q)}"
-        />
-      </div>
-
-      <div class="chip-row">
-        <button type="button" class="chip active" data-home-status="all">
-          <span>ทั้งหมด</span>
-          <span class="chip-count">${state.stats.total_books}</span>
-        </button>
-        <button type="button" class="chip" data-home-status="available">
-          <span>ว่างให้ยืม</span>
-          <span class="chip-count">${state.stats.available_books}</span>
-        </button>
-        <button type="button" class="chip" data-home-status="borrowed">
-          <span>ถูกยืมแล้ว</span>
-          <span class="chip-count">${state.stats.borrowed_books}</span>
-        </button>
-      </div>
-
-      <div class="home-top-grid">
-        <section class="editorial-summary">
-          <div class="editorial-top">
-            <div>
-              <div class="editorial-eyebrow">${isAdmin ? 'ADMIN WORKSPACE' : 'CURATED LIBRARY'}</div>
-              <h2 class="editorial-greeting">${greeting}</h2>
-              <p class="editorial-sub">${heroSub}</p>
-            </div>
-          </div>
-          <div class="stats-strip">
-            <div class="stat-pill">
-              <div class="stat-value">${state.stats.total_books}</div>
-              <div class="stat-label">ทั้งหมด</div>
-            </div>
-            <div class="stat-pill highlight">
-              <div class="stat-value">${state.stats.available_books}</div>
-              <div class="stat-label">ว่างให้ยืม</div>
-            </div>
-            <div class="stat-pill">
-              <div class="stat-value">${state.stats.borrowed_books}</div>
-              <div class="stat-label">ถูกยืมแล้ว</div>
-            </div>
-          </div>
-        </section>
-
-        <section>
-          <div class="section-header-row" style="margin-bottom: 8px;">
-            <h3 class="section-kicker">QUICK ACTIONS · เมนูลัด</h3>
-          </div>
-          <div class="action-grid">
-            ${quickActions
-              .map(
-                (a) => `
-              <button type="button" class="action-tile" data-nav="${a.route}" data-authtab="${a.authTab || ''}">
-                <div class="tile-icon ${a.cls}">${a.icon}</div>
-                <div>
-                  <div class="tile-title">${a.title}</div>
-                  <div class="tile-sub">${a.sub}</div>
-                </div>
-              </button>
-            `
-              )
-              .join('')}
-          </div>
-        </section>
-      </div>
-
-      <section>
-        <div class="section-header-row" style="margin-bottom: 8px;">
-          <h3 class="section-kicker">COLLECTIONS · หมวดหมู่</h3>
-          <button type="button" class="link-action" id="btn-see-all-collections">ดูทั้งหมด ${state.categories.length} ›</button>
-        </div>
-        <div class="collections-scroll">
-          ${state.categories
-            .map((cat, idx) => {
-              const counts = categoryCounts.get(cat.category_id) || { total: 0, available: 0 };
-              return `
-                <button type="button" class="collection-card" data-collection-cat="${cat.category_id}">
-                  <div class="collection-arch">
-                    ${renderCollectionIllustration(idx)}
-                  </div>
-                  <div class="collection-title">${escapeHtml(cat.category_name)}</div>
-                  <div class="collection-meta">
-                    <span>${counts.total} เล่ม</span>
-                    <span>•</span>
-                    <span class="blue-accent">ว่าง ${counts.available}</span>
-                  </div>
-                </button>
-              `;
-            })
-            .join('')}
-        </div>
-      </section>
-
-      <section>
-        <div class="section-header-row" style="margin-bottom: 8px;">
-          <h3 class="section-kicker">UP NEXT · หนังสือแนะนำ</h3>
-          <button type="button" class="link-action" id="btn-view-all-books">ดูทั้งหมด ${state.stats.total_books} ›</button>
-        </div>
-        <div class="queue-list">
-          ${featuredBooks
-            .map((b) => {
-              const isAvail = b.status === 'available';
-              return `
-                <div class="queue-row">
-                  <div class="queue-thumb" style="background: ${escapeHtml(b.cover_color || '#1D5B9E')}">
-                    <span>📖</span>
-                    <span>#${b.book_id}</span>
-                  </div>
-                  <div class="queue-info">
-                    <div class="queue-title">${escapeHtml(b.title)}</div>
-                    <div class="queue-meta">${escapeHtml(b.author)} • ${escapeHtml(b.category_name)}</div>
-                  </div>
-                  ${
-                    isAvail && state.user?.role !== 'admin'
-                      ? `<button type="button" class="queue-status-btn" data-borrow-id="${b.book_id}">ยืมได้ ›</button>`
-                      : isAvail
-                        ? `<span class="queue-status-btn" style="cursor:default;">ว่าง</span>`
-                        : `<span class="queue-status-muted">${b.active_due_date ? `คืน ${formatThaiDate(b.active_due_date)}` : 'ถูกยืม'}</span>`
-                  }
-                </div>
-              `;
-            })
-            .join('')}
-        </div>
-      </section>
-    </div>
-  `;
-
-  const homeSearch = document.getElementById('home-search-input');
-  homeSearch.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      state.bookFilter.q = homeSearch.value;
-      navigate('books');
-    }
-  });
-
-  main.querySelectorAll('[data-home-status]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.bookFilter.status = btn.dataset.homeStatus;
-      state.bookFilter.categoryId = 'all';
-      navigate('books');
-    });
-  });
-
-  main.querySelectorAll('[data-collection-cat]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.bookFilter.categoryId = btn.dataset.collectionCat;
-      state.bookFilter.status = 'all';
-      navigate('books');
-    });
-  });
-
-  main.querySelectorAll('[data-nav]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      navigate(btn.dataset.nav, btn.dataset.authtab ? { authTab: btn.dataset.authtab } : {});
-    });
-  });
-  document.getElementById('btn-see-all-collections').addEventListener('click', () => {
-    state.bookFilter.categoryId = 'all';
-    state.bookFilter.status = 'all';
-    navigate('books');
-  });
-  document.getElementById('btn-view-all-books').addEventListener('click', () => navigate('books'));
-  bindBorrowButtons(main);
+function renderEmpty(message, actionHtml = '') {
+  return `<div class="empty-state"><p>${message}</p>${actionHtml}</div>`;
 }
 
-function renderBooks(main) {
-  main.innerHTML = `
-    <div class="section-stack">
-      <div>
-        <h2 class="page-title">คลังหนังสือทั้งหมด</h2>
-        <p class="page-desc">ค้นหาและตรวจสอบสถานะการยืม-คืนแบบเรียลไทม์</p>
-      </div>
+const renderBookGrid = (books) =>
+  books.length ? books.map(renderBookCard).join('') : renderEmpty('ไม่พบรายการหนังสือที่ค้นหา');
 
-      <div class="search-box">
-        <span class="search-icon">${NAV_SVGS.search}</span>
-        <input
-          type="search"
-          id="book-search-input"
-          class="search-input"
-          placeholder="ค้นหาชื่อหนังสือ ผู้แต่ง หรือ ISBN..."
-          value="${escapeHtml(state.bookFilter.q)}"
-        />
-      </div>
+function bindBookCards(container) {
+  bindBorrowButtons(container);
+  container.querySelectorAll('[data-book-id]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const book = state.books.find((b) => b.book_id === Number(btn.dataset.bookId));
+      if (book) openBookDialog(book);
+    });
+  });
+}
 
-      <div class="chip-row" id="status-chips">
-        <button type="button" class="chip ${state.bookFilter.status === 'all' ? 'active' : ''}" data-status="all">
-          <span>ทั้งหมด</span>
-          <span class="chip-count">${state.stats.total_books}</span>
-        </button>
-        <button type="button" class="chip ${state.bookFilter.status === 'available' ? 'active' : ''}" data-status="available">
-          <span>ว่างให้ยืม</span>
-          <span class="chip-count">${state.stats.available_books}</span>
-        </button>
-        <button type="button" class="chip ${state.bookFilter.status === 'borrowed' ? 'active' : ''}" data-status="borrowed">
-          <span>ถูกยืมแล้ว</span>
-          <span class="chip-count">${state.stats.borrowed_books}</span>
-        </button>
-      </div>
-
-      <div class="chip-row" id="category-chips">
-        <button type="button" class="chip ${state.bookFilter.categoryId === 'all' ? 'active' : ''}" data-cat="all">ทุกหมวดหมู่</button>
-        ${state.categories
-          .map(
-            (c) => `
-          <button type="button" class="chip ${String(state.bookFilter.categoryId) === String(c.category_id) ? 'active' : ''}" data-cat="${c.category_id}">
-            ${escapeHtml(c.category_name)}
-          </button>
-        `
-          )
-          .join('')}
-      </div>
-
-      <div class="section-stack" id="books-list">
+function openBookDialog(book) {
+  const dialog = document.getElementById('book-dialog');
+  const isAdmin = state.user?.role === 'admin';
+  dialog.innerHTML = `
+    <button type="button" class="close-btn" id="book-dialog-close" aria-label="ปิด">✕</button>
+    <div class="book-detail">
+      <div id="detail-cover">${renderCover(book)}</div>
+      <div class="book-detail-info">
+        <h2 id="book-dialog-title">${escapeHtml(book.title)}</h2>
+        <p class="page-desc">${escapeHtml(book.author)}</p>
+        ${renderStatus(book)}
+        <dl class="facts">
+          <div><dt>หมวดหมู่</dt><dd>${escapeHtml(book.category_name)}</dd></div>
+          <div><dt>ISBN</dt><dd>${escapeHtml(book.isbn)}</dd></div>
+          <div><dt>รหัสหนังสือ</dt><dd>${book.book_id}</dd></div>
+        </dl>
         ${
-          state.books.length
-            ? state.books.map((b) => renderBookCard(b)).join('')
-            : '<div class="empty-state"><div class="empty-icon">📭</div><p>ไม่พบรายการหนังสือที่ค้นหา</p></div>'
+          canBorrow(book)
+            ? `<button type="button" class="btn btn-primary btn-block" data-borrow-id="${book.book_id}">ยืมหนังสือเล่มนี้</button>`
+            : ''
+        }
+        ${
+          isAdmin
+            ? `
+          <div class="button-row">
+            <label class="btn btn-primary file-btn">
+              ${book.cover_image ? 'เปลี่ยนรูปหน้าปก' : 'ใส่รูปหน้าปก'}
+              <input type="file" id="detail-cover-file" accept="image/jpeg,image/png,image/webp" />
+            </label>
+            ${book.cover_image ? '<button type="button" class="btn btn-quiet" id="detail-cover-remove">ลบรูป</button>' : ''}
+          </div>
+          <p class="hint">JPG, PNG หรือ WebP แนะนำรูปแนวตั้งสัดส่วน 2:3</p>
+          <p class="form-error" id="detail-cover-error" role="alert"></p>
+        `
+            : ''
         }
       </div>
     </div>
   `;
+
+  document.getElementById('book-dialog-close').addEventListener('click', () => dialog.close());
+  dialog.onclick = (e) => {
+    if (e.target === dialog) dialog.close();
+  };
+  dialog.querySelector('[data-borrow-id]')?.addEventListener('click', () => dialog.close());
+  bindBorrowButtons(dialog);
+
+  if (isAdmin) {
+    const showError = (message) => {
+      document.getElementById('detail-cover-error').textContent = message;
+    };
+    const saveCover = async (coverImage) => {
+      try {
+        const res = await apiFetch('/api/admin/books/cover', {
+          method: 'PUT',
+          body: JSON.stringify({ bookId: book.book_id, cover_image: coverImage }),
+        });
+        dialog.close();
+        showToast(res.message, 'success');
+        await refreshBooksAndStats();
+        render({ keepScroll: true });
+      } catch (err) {
+        showError(err.message);
+      }
+    };
+    bindCoverInput(
+      document.getElementById('detail-cover-file'),
+      document.getElementById('detail-cover'),
+      saveCover,
+      showError
+    );
+    document
+      .getElementById('detail-cover-remove')
+      ?.addEventListener('click', () => saveCover(null));
+  }
+
+  if (!dialog.open) dialog.showModal();
+}
+
+function renderHome(main) {
+  const isAdmin = state.user?.role === 'admin';
+  const greeting = state.user
+    ? `สวัสดี ${escapeHtml(state.user.full_name)}`
+    : 'ค้นหาหนังสือเล่มถัดไปของคุณ';
+  const heroSub = isAdmin
+    ? 'จัดการคลังหนังสือ หน้าปก สมาชิก และรายการที่ถูกยืม'
+    : 'ตรวจสถานะ ยืม คืน และดูประวัติได้ในที่เดียว';
+
+  const stats = [
+    ['all', state.stats.total_books, 'เล่มทั้งหมด'],
+    ['available', state.stats.available_books, 'ว่างให้ยืม'],
+    ['borrowed', state.stats.borrowed_books, 'ถูกยืมอยู่'],
+  ];
+
+  main.innerHTML = `
+    <section class="hero">
+      <div class="hero-copy">
+        <h2>${greeting}</h2>
+        <p>${heroSub}</p>
+        <form class="search-box" id="home-search-form" role="search">
+          <span class="search-icon">${NAV_SVGS.search}</span>
+          <input type="search" id="home-search-input" class="search-input"
+            placeholder="ชื่อหนังสือ ผู้แต่ง หรือ ISBN" aria-label="ค้นหาหนังสือ" />
+          <button type="submit" class="btn btn-primary btn-sm">ค้นหา</button>
+        </form>
+        <div class="hero-stats">
+          ${stats
+            .map(
+              ([status, value, label]) => `
+            <button type="button" data-home-status="${status}"><strong>${value}</strong><span>${label}</span></button>
+          `
+            )
+            .join('')}
+        </div>
+      </div>
+      <div class="hero-covers" aria-hidden="true">${state.books.slice(0, 3).map(renderCover).join('')}</div>
+    </section>
+
+    <section>
+      <div class="section-header-row">
+        <h3>หนังสือมาใหม่</h3>
+        <button type="button" class="link-action" id="btn-view-all-books">ดูทั้งหมด</button>
+      </div>
+      <div class="book-grid">${renderBookGrid(state.books.slice(0, 6))}</div>
+    </section>
+
+    <section>
+      <div class="section-header-row"><h3>หมวดหมู่</h3></div>
+      <div class="category-grid">
+        ${state.categories
+          .map((cat) => {
+            const books = state.books.filter((b) => b.category_id === cat.category_id);
+            const available = books.filter((b) => b.status === 'available').length;
+            return `
+              <button type="button" class="category-card" data-collection-cat="${cat.category_id}">
+                <span>
+                  <strong>${escapeHtml(cat.category_name)}</strong>
+                  <span class="book-meta">${books.length} เล่ม ว่าง ${available}</span>
+                </span>
+                <span class="category-covers" aria-hidden="true">${books.slice(0, 2).map(renderCover).join('')}</span>
+              </button>
+            `;
+          })
+          .join('')}
+      </div>
+    </section>
+  `;
+
+  document.getElementById('home-search-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    state.bookFilter.q = document.getElementById('home-search-input').value;
+    navigate('books');
+  });
+  main.querySelectorAll('[data-home-status]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.bookFilter.status = btn.dataset.homeStatus;
+      navigate('books');
+    });
+  });
+  main.querySelectorAll('[data-collection-cat]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.bookFilter.categoryId = btn.dataset.collectionCat;
+      navigate('books');
+    });
+  });
+  document.getElementById('btn-view-all-books').addEventListener('click', () => navigate('books'));
+  bindBookCards(main);
+}
+
+function renderBooks(main) {
+  const { status, categoryId, q } = state.bookFilter;
+  const statuses = [
+    ['all', 'ทั้งหมด', state.stats.total_books],
+    ['available', 'ว่างให้ยืม', state.stats.available_books],
+    ['borrowed', 'ถูกยืมแล้ว', state.stats.borrowed_books],
+  ];
+  const isAdmin = state.user?.role === 'admin';
+
+  main.innerHTML = `
+    <div class="page-head">
+      <div>
+        <h2 class="page-title">คลังหนังสือ</h2>
+        <p class="page-desc">${isAdmin ? 'กดที่หนังสือเพื่อดูรายละเอียดหรือใส่รูปหน้าปก' : 'กดที่หนังสือเพื่อดูรายละเอียด'}</p>
+      </div>
+      ${isAdmin ? '<button type="button" class="btn btn-primary" id="btn-add-book">เพิ่มหนังสือ</button>' : ''}
+    </div>
+
+    <div class="toolbar">
+      <div class="search-box">
+        <span class="search-icon">${NAV_SVGS.search}</span>
+        <input type="search" id="book-search-input" class="search-input"
+          placeholder="ชื่อหนังสือ ผู้แต่ง หรือ ISBN" aria-label="ค้นหาหนังสือ" value="${escapeHtml(q)}" />
+      </div>
+      <select class="form-select" id="category-filter" aria-label="หมวดหมู่">
+        <option value="all">ทุกหมวดหมู่</option>
+        ${state.categories
+          .map(
+            (c) =>
+              `<option value="${c.category_id}" ${String(categoryId) === String(c.category_id) ? 'selected' : ''}>${escapeHtml(c.category_name)}</option>`
+          )
+          .join('')}
+      </select>
+      <div class="segmented">
+        ${statuses
+          .map(
+            ([value, label, count]) =>
+              `<button type="button" class="seg-btn ${status === value ? 'active' : ''}" data-status="${value}">${label} ${count}</button>`
+          )
+          .join('')}
+      </div>
+    </div>
+
+    <div class="book-grid" id="books-list">${renderBookGrid(state.books)}</div>
+  `;
+
+  const refreshList = async () => {
+    try {
+      await refreshBooksAndStats();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+    const list = document.getElementById('books-list');
+    if (!list) return;
+    list.innerHTML = renderBookGrid(state.books);
+    bindBookCards(list);
+  };
 
   const searchInput = document.getElementById('book-search-input');
   let searchTimer = null;
   searchInput.addEventListener('input', () => {
     state.bookFilter.q = searchInput.value;
     clearTimeout(searchTimer);
-    searchTimer = setTimeout(async () => {
-      await refreshBooksAndStats();
-      const list = document.getElementById('books-list');
-      if (list) {
-        list.innerHTML = state.books.length
-          ? state.books.map((b) => renderBookCard(b)).join('')
-          : '<div class="empty-state"><div class="empty-icon">📭</div><p>ไม่พบรายการหนังสือที่ค้นหา</p></div>';
-        bindBorrowButtons(main);
-      }
-    }, 200);
+    searchTimer = setTimeout(refreshList, 200);
   });
-
+  document.getElementById('category-filter').addEventListener('change', (e) => {
+    state.bookFilter.categoryId = e.target.value;
+    refreshList();
+  });
   main.querySelectorAll('[data-status]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
+    btn.addEventListener('click', () => {
       state.bookFilter.status = btn.dataset.status;
-      await refreshBooksAndStats();
-      render();
+      main.querySelectorAll('[data-status]').forEach((b) => b.classList.toggle('active', b === btn));
+      refreshList();
     });
   });
-
-  main.querySelectorAll('[data-cat]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      state.bookFilter.categoryId = btn.dataset.cat;
-      await refreshBooksAndStats();
-      render();
-    });
-  });
-
-  bindBorrowButtons(main);
+  document
+    .getElementById('btn-add-book')
+    ?.addEventListener('click', () => navigate('admin-add-book'));
+  bindBookCards(main);
 }
 
 function renderAuth(main) {
   const tab = state.authTab;
   main.innerHTML = `
-    <div class="section-stack form-narrow">
+    <div class="form-narrow">
       <div>
         <h2 class="page-title">เข้าใช้งานระบบ</h2>
         <p class="page-desc">เลือกเข้าสู่ระบบสมาชิก สมัครสมาชิกใหม่ หรือเข้าสู่ระบบผู้ดูแล</p>
       </div>
 
-      <div class="segmented three">
+      <div class="segmented">
         <button type="button" class="seg-btn ${tab === 'login' ? 'active' : ''}" data-authtab="login">สมาชิก</button>
         <button type="button" class="seg-btn ${tab === 'register' ? 'active' : ''}" data-authtab="register">สมัครสมาชิก</button>
-        <button type="button" class="seg-btn admin-seg ${tab === 'admin' ? 'active' : ''}" data-authtab="admin">ผู้ดูแล (Admin)</button>
+        <button type="button" class="seg-btn ${tab === 'admin' ? 'active' : ''}" data-authtab="admin">ผู้ดูแล (Admin)</button>
       </div>
 
       ${
         tab === 'register'
           ? `
         <form class="card" id="register-form">
-          <h3 style="font-size:16px; margin-bottom:12px;">📝 สมัครสมาชิกใหม่</h3>
+          <h3 class="card-title">สมัครสมาชิกใหม่</h3>
           <div class="form-group">
             <label class="form-label" for="reg-fullname">ชื่อ - นามสกุล</label>
             <input class="form-input" id="reg-fullname" required placeholder="เช่น มานะ ตั้งใจเรียน" />
@@ -853,13 +817,13 @@ function renderAuth(main) {
             <label class="form-label" for="reg-confirm">ยืนยันรหัสผ่าน</label>
             <input class="form-input" id="reg-confirm" type="password" required minlength="6" placeholder="กรอกรหัสผ่านอีกครั้ง" />
           </div>
-          <button type="submit" class="btn btn-success btn-block">สมัครสมาชิกและเข้าสู่ระบบ</button>
+          <button type="submit" class="btn btn-primary btn-block">สมัครสมาชิกและเข้าสู่ระบบ</button>
         </form>
       `
           : `
         <form class="card" id="login-form">
-          <h3 style="font-size:16px; margin-bottom:12px;">
-            ${tab === 'admin' ? '🛡️ เข้าสู่ระบบผู้ดูแลระบบ (Admin)' : '🔑 เข้าสู่ระบบสมาชิก'}
+          <h3 class="card-title">
+            ${tab === 'admin' ? 'เข้าสู่ระบบผู้ดูแลระบบ (Admin)' : 'เข้าสู่ระบบสมาชิก'}
           </h3>
           <div class="form-group">
             <label class="form-label" for="login-username">ชื่อผู้ใช้ หรือ อีเมล</label>
@@ -869,20 +833,20 @@ function renderAuth(main) {
             <label class="form-label" for="login-password">รหัสผ่าน</label>
             <input class="form-input" id="login-password" type="password" required placeholder="กรอกรหัสผ่าน" />
           </div>
-          <button type="submit" class="btn ${tab === 'admin' ? 'btn-admin' : 'btn-primary'} btn-block">
+          <button type="submit" class="btn btn-primary btn-block">
             ${tab === 'admin' ? 'เข้าสู่ระบบผู้ดูแล' : 'เข้าสู่ระบบสมาชิก'}
           </button>
 
           <div class="demo-box">
-            <div class="demo-title">⚡ ทดสอบด้วยบัญชีตัวอย่างในฐานข้อมูล:</div>
+            <div class="demo-title">บัญชีตัวอย่างสำหรับทดสอบ</div>
             <div class="demo-pills">
               ${
                 tab === 'admin'
-                  ? `<button type="button" class="demo-pill" data-demo-user="admin" data-demo-pass="admin1234">🛡️ admin / admin1234</button>`
+                  ? `<button type="button" class="demo-pill" data-demo-user="admin" data-demo-pass="admin1234">admin / admin1234</button>`
                   : `
-                    <button type="button" class="demo-pill" data-demo-user="somchai" data-demo-pass="123456">👤 somchai (สมชาย)</button>
-                    <button type="button" class="demo-pill" data-demo-user="suda" data-demo-pass="123456">👤 suda (สุดา)</button>
-                    <button type="button" class="demo-pill" data-demo-user="wichai" data-demo-pass="123456">👤 wichai (วิชัย)</button>
+                    <button type="button" class="demo-pill" data-demo-user="somchai" data-demo-pass="123456">somchai (สมชาย)</button>
+                    <button type="button" class="demo-pill" data-demo-user="suda" data-demo-pass="123456">suda (สุดา)</button>
+                    <button type="button" class="demo-pill" data-demo-user="wichai" data-demo-pass="123456">wichai (วิชัย)</button>
                   `
               }
             </div>
@@ -960,9 +924,8 @@ function renderBorrowScreen(main) {
   if (!state.user) {
     main.innerHTML = `
       <div class="empty-state">
-        <div class="empty-icon">🔐</div>
-        <h3 style="color:var(--text-primary); margin-bottom:6px;">กรุณาเข้าสู่ระบบสมาชิก</h3>
-        <p style="margin-bottom:14px;">เข้าสู่ระบบก่อนทำการยืม-คืนหนังสือ</p>
+        <h3>กรุณาเข้าสู่ระบบสมาชิก</h3>
+        <p>เข้าสู่ระบบก่อนทำการยืม-คืนหนังสือ</p>
         <button type="button" class="btn btn-primary" id="btn-prompt-login">ไปหน้าเข้าสู่ระบบ</button>
       </div>
     `;
@@ -983,15 +946,15 @@ function renderBorrowScreen(main) {
   }
 
   main.innerHTML = `
-    <div class="section-stack form-narrow">
+    <div class="form-narrow">
       <div>
-        <h2 class="page-title">หน้าจอยืมหนังสือ</h2>
+        <h2 class="page-title">ยืมหนังสือ</h2>
         <p class="page-desc">เลือกหนังสือที่ต้องการยืมและกำหนดระยะเวลาการยืม</p>
       </div>
 
       ${
         availableBooks.length === 0
-          ? '<div class="empty-state"><div class="empty-icon">📚</div><p>ขณะนี้ไม่มีหนังสือว่างให้ยืม</p></div>'
+          ? renderEmpty('ขณะนี้ไม่มีหนังสือว่างให้ยืม')
           : `
         <form class="card" id="borrow-form">
           <div class="form-group">
@@ -1001,7 +964,7 @@ function renderBorrowScreen(main) {
                 .map(
                   (b) => `
                 <option value="${b.book_id}" ${selectedBook && b.book_id === selectedBook.book_id ? 'selected' : ''}>
-                  #${b.book_id} - ${escapeHtml(b.title)} (${escapeHtml(b.author)})
+                  ${escapeHtml(b.title)} (${escapeHtml(b.author)})
                 </option>
               `
                 )
@@ -1022,12 +985,14 @@ function renderBorrowScreen(main) {
           ${
             selectedBook
               ? `
-            <div style="background:var(--bg-app); border:1px solid var(--border); border-radius:12px; padding:12px; margin-bottom:14px;">
-              <div style="font-size:13px; font-weight:700; margin-bottom:6px;">สรุปรายการยืม</div>
-              <div class="divider-row"><span>หนังสือ</span><strong>${escapeHtml(selectedBook.title)}</strong></div>
-              <div class="divider-row"><span>ผู้ยืม</span><strong>${escapeHtml(state.user.full_name)}</strong></div>
-              <div class="divider-row"><span>วันที่ยืม</span><strong>${formatThaiDate(new Date().toISOString())}</strong></div>
-              <div class="divider-row"><span>กำหนดคืน</span><strong id="preview-due-date">${computePreviewDueDate(state.borrowDays)}</strong></div>
+            <div class="borrow-summary">
+              ${renderCover(selectedBook)}
+              <dl class="facts">
+                <div><dt>หนังสือ</dt><dd>${escapeHtml(selectedBook.title)}</dd></div>
+                <div><dt>ผู้ยืม</dt><dd>${escapeHtml(state.user.full_name)}</dd></div>
+                <div><dt>วันที่ยืม</dt><dd>${formatThaiDate(new Date().toISOString())}</dd></div>
+                <div><dt>กำหนดคืน</dt><dd id="preview-due-date">${computePreviewDueDate(state.borrowDays)}</dd></div>
+              </dl>
             </div>
           `
               : ''
@@ -1080,6 +1045,48 @@ function renderBorrowScreen(main) {
   }
 }
 
+// แถวรายการยืม-คืน ใช้ร่วมกันในหน้าคืนหนังสือ ประวัติ และหน้าของผู้ดูแล
+function renderRecord(record, { badge, facts, action = '' }) {
+  return `
+    <article class="record">
+      ${renderCover(record)}
+      <div class="record-main">
+        <h3 class="book-title">${escapeHtml(record.title)}</h3>
+        <p class="book-meta">${escapeHtml(record.author)}</p>
+        ${badge}
+      </div>
+      <dl class="record-facts">
+        ${facts.map(([label, value]) => `<div><dt>${label}</dt><dd>${escapeHtml(value)}</dd></div>`).join('')}
+      </dl>
+      ${action}
+    </article>
+  `;
+}
+
+const renderLoanBadge = (record) =>
+  record.is_overdue
+    ? '<span class="status overdue">เกินกำหนดคืน</span>'
+    : '<span class="status borrowed">กำลังยืม</span>';
+
+function bindReturnButtons(main, route) {
+  main.querySelectorAll('[data-return-record]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      try {
+        const res = await apiFetch('/api/return', {
+          method: 'POST',
+          body: JSON.stringify({ recordId: Number(btn.dataset.returnRecord) }),
+        });
+        showToast(res.message, 'success');
+        navigate(route);
+      } catch (err) {
+        btn.disabled = false;
+        showToast(err.message, 'error');
+      }
+    });
+  });
+}
+
 function renderReturnScreen(main) {
   if (!state.user) {
     navigate('auth', { authTab: 'login' });
@@ -1087,68 +1094,33 @@ function renderReturnScreen(main) {
   }
 
   main.innerHTML = `
-    <div class="section-stack">
-      <div>
-        <h2 class="page-title">หน้าจอคืนหนังสือ</h2>
-        <p class="page-desc">รายการหนังสือที่คุณกำลังยืมอยู่ในขณะนี้ (${state.myBorrowed.length} เล่ม)</p>
-      </div>
-
-      ${
-        state.myBorrowed.length === 0
-          ? `
-        <div class="empty-state">
-          <div class="empty-icon">✅</div>
-          <p style="margin-bottom:12px;">คุณไม่มีหนังสือที่ค้างส่งคืน</p>
-          <button type="button" class="btn btn-primary btn-sm" id="btn-go-borrow">ไปยืมหนังสือ</button>
-        </div>
-      `
-          : `<div class="cards-grid">${state.myBorrowed
-              .map(
-                (r) => `
-        <article class="card">
-          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
-            <div>
-              <div style="font-size:15px; font-weight:700;">${escapeHtml(r.title)}</div>
-              <div class="book-meta">ผู้แต่ง: ${escapeHtml(r.author)} • ISBN: ${escapeHtml(r.isbn)}</div>
-            </div>
-            ${
-              r.is_overdue
-                ? '<span class="badge badge-overdue">เกินกำหนดคืน</span>'
-                : '<span class="badge badge-borrowed">กำลังยืม</span>'
-            }
-          </div>
-          <div style="margin:10px 0; font-size:12.5px; color:var(--text-secondary);">
-            <div>วันที่ยืม: <strong>${formatThaiDate(r.borrow_date)}</strong></div>
-            <div>กำหนดคืน: <strong>${formatThaiDate(r.due_date)}</strong></div>
-          </div>
-          <button type="button" class="btn btn-success btn-block" data-return-record="${r.record_id}">
-            ↩️ ยืนยันการคืนหนังสือเล่มนี้
-          </button>
-        </article>
-      `
-              )
-              .join('')}</div>`
-      }
+    <div>
+      <h2 class="page-title">คืนหนังสือ</h2>
+      <p class="page-desc">คุณกำลังยืมอยู่ ${state.myBorrowed.length} เล่ม</p>
     </div>
+    ${
+      state.myBorrowed.length === 0
+        ? renderEmpty(
+            'คุณไม่มีหนังสือที่ค้างส่งคืน',
+            '<button type="button" class="btn btn-primary" id="btn-go-borrow">ไปยืมหนังสือ</button>'
+          )
+        : `<div class="record-list">${state.myBorrowed
+            .map((r) =>
+              renderRecord(r, {
+                badge: renderLoanBadge(r),
+                facts: [
+                  ['วันที่ยืม', formatThaiDate(r.borrow_date)],
+                  ['กำหนดคืน', formatThaiDate(r.due_date)],
+                ],
+                action: `<button type="button" class="btn btn-primary" data-return-record="${r.record_id}">คืนเล่มนี้</button>`,
+              })
+            )
+            .join('')}</div>`
+    }
   `;
 
-  const goBorrow = document.getElementById('btn-go-borrow');
-  if (goBorrow) goBorrow.addEventListener('click', () => navigate('borrow'));
-
-  main.querySelectorAll('[data-return-record]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      try {
-        const res = await apiFetch('/api/return', {
-          method: 'POST',
-          body: JSON.stringify({ recordId: Number(btn.dataset.returnRecord) }),
-        });
-        showToast(res.message, 'success');
-        navigate('return');
-      } catch (err) {
-        showToast(err.message, 'error');
-      }
-    });
-  });
+  document.getElementById('btn-go-borrow')?.addEventListener('click', () => navigate('borrow'));
+  bindReturnButtons(main, 'return');
 }
 
 function renderHistoryScreen(main) {
@@ -1157,48 +1129,46 @@ function renderHistoryScreen(main) {
     return;
   }
 
+  const filters = [
+    ['all', 'ทั้งหมด'],
+    ['borrowed', 'กำลังยืม'],
+    ['returned', 'คืนแล้ว'],
+  ];
+
   main.innerHTML = `
-    <div class="section-stack">
+    <div class="page-head">
       <div>
-        <h2 class="page-title">ประวัติการยืม-คืนหนังสือ</h2>
-        <p class="page-desc">บันทึกการทำรายการทั้งหมดของ ${escapeHtml(state.user.full_name)}</p>
+        <h2 class="page-title">ประวัติการยืม-คืน</h2>
+        <p class="page-desc">รายการทั้งหมดของ ${escapeHtml(state.user.full_name)}</p>
       </div>
-
-      <div class="chip-row">
-        <button type="button" class="chip ${state.historyFilter === 'all' ? 'active' : ''}" data-hist="all">ทั้งหมด</button>
-        <button type="button" class="chip ${state.historyFilter === 'borrowed' ? 'active' : ''}" data-hist="borrowed">กำลังยืม</button>
-        <button type="button" class="chip ${state.historyFilter === 'returned' ? 'active' : ''}" data-hist="returned">คืนแล้ว</button>
+      <div class="segmented">
+        ${filters
+          .map(
+            ([value, label]) =>
+              `<button type="button" class="seg-btn ${state.historyFilter === value ? 'active' : ''}" data-hist="${value}">${label}</button>`
+          )
+          .join('')}
       </div>
-
-      ${
-        state.myHistory.length === 0
-          ? '<div class="empty-state"><div class="empty-icon">🕒</div><p>ยังไม่มีประวัติการยืม-คืนหนังสือ</p></div>'
-          : `<div class="cards-grid">${state.myHistory
-              .map(
-                (r) => `
-        <article class="card">
-          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
-            <div>
-              <div style="font-size:14.5px; font-weight:700;">${escapeHtml(r.title)}</div>
-              <div class="book-meta">${escapeHtml(r.category_name)} • รหัสรายการ #${r.record_id}</div>
-            </div>
-            ${
-              r.status === 'returned'
-                ? '<span class="badge badge-returned">คืนแล้ว</span>'
-                : '<span class="badge badge-borrowed">กำลังยืม</span>'
-            }
-          </div>
-          <div style="margin-top:8px; font-size:12px; color:var(--text-secondary);">
-            <div class="divider-row"><span>วันที่ยืม</span><span>${formatThaiDate(r.borrow_date)}</span></div>
-            <div class="divider-row"><span>กำหนดคืน</span><span>${formatThaiDate(r.due_date)}</span></div>
-            <div class="divider-row"><span>วันที่คืนจริง</span><span>${r.return_date ? formatThaiDate(r.return_date) : 'ยังไม่คืน'}</span></div>
-          </div>
-        </article>
-      `
-              )
-              .join('')}</div>`
-      }
     </div>
+    ${
+      state.myHistory.length === 0
+        ? renderEmpty('ยังไม่มีประวัติการยืม-คืนหนังสือ')
+        : `<div class="record-list">${state.myHistory
+            .map((r) =>
+              renderRecord(r, {
+                badge:
+                  r.status === 'returned'
+                    ? '<span class="status available">คืนแล้ว</span>'
+                    : renderLoanBadge(r),
+                facts: [
+                  ['วันที่ยืม', formatThaiDate(r.borrow_date)],
+                  ['กำหนดคืน', formatThaiDate(r.due_date)],
+                  ['วันที่คืน', r.return_date ? formatThaiDate(r.return_date) : 'ยังไม่คืน'],
+                ],
+              })
+            )
+            .join('')}</div>`
+    }
   `;
 
   main.querySelectorAll('[data-hist]').forEach((btn) => {
@@ -1210,54 +1180,41 @@ function renderHistoryScreen(main) {
 }
 
 function renderAdminMembers(main) {
+  const renderMembers = () =>
+    state.adminMembers.length === 0
+      ? renderEmpty('ไม่พบข้อมูลสมาชิก')
+      : state.adminMembers
+          .map(
+            (m) => `
+        <article class="record">
+          <span class="avatar" aria-hidden="true">${escapeHtml(m.username.charAt(0).toUpperCase())}</span>
+          <div class="record-main">
+            <h3 class="book-title">${escapeHtml(m.full_name)}</h3>
+            <p class="book-meta">@${escapeHtml(m.username)}</p>
+            <p class="book-meta">${escapeHtml(m.email)}</p>
+          </div>
+          <dl class="record-facts">
+            <div><dt>เบอร์โทร</dt><dd>${escapeHtml(m.phone)}</dd></div>
+            <div><dt>วันที่สมัคร</dt><dd>${formatThaiDate(m.created_at)}</dd></div>
+            <div><dt>กำลังยืม</dt><dd>${m.active_borrows} เล่ม</dd></div>
+            <div><dt>ยืมสะสม</dt><dd>${m.total_borrows} ครั้ง</dd></div>
+          </dl>
+        </article>
+      `
+          )
+          .join('');
+
   main.innerHTML = `
-    <div class="section-stack">
-      <div>
-        <h2 class="page-title">ข้อมูลสมาชิกในระบบ</h2>
-        <p class="page-desc">รายชื่อผู้ใช้งานทั้งหมด (${state.adminMembers.length} คน)</p>
-      </div>
-
-      <div class="search-box">
-        <span class="search-icon">🔍</span>
-        <input
-          type="search"
-          id="member-search-input"
-          class="search-input"
-          placeholder="ค้นหาชื่อสมาชิก ชื่อผู้ใช้ หรืออีเมล..."
-          value="${escapeHtml(state.adminMemberSearch)}"
-        />
-      </div>
-
-      <div class="cards-grid" id="admin-members-list">
-        ${
-          state.adminMembers.length === 0
-            ? '<div class="empty-state"><div class="empty-icon">👥</div><p>ไม่พบข้อมูลสมาชิก</p></div>'
-            : state.adminMembers
-                .map(
-                  (m) => `
-          <article class="card">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-              <div>
-                <div style="font-size:15px; font-weight:700;">👤 ${escapeHtml(m.full_name)}</div>
-                <div class="book-meta">รหัสสมาชิก #${m.user_id} • @${escapeHtml(m.username)}</div>
-              </div>
-              <span class="badge ${m.active_borrows > 0 ? 'badge-borrowed' : 'badge-available'}">
-                กำลังยืม ${m.active_borrows} เล่ม
-              </span>
-            </div>
-            <div style="margin-top:8px; font-size:12.5px; color:var(--text-secondary);">
-              <div class="divider-row"><span>อีเมล</span><span>${escapeHtml(m.email)}</span></div>
-              <div class="divider-row"><span>เบอร์โทร</span><span>${escapeHtml(m.phone)}</span></div>
-              <div class="divider-row"><span>วันที่สมัคร</span><span>${formatThaiDate(m.created_at)}</span></div>
-              <div class="divider-row"><span>ยอดยืมสะสม</span><span>${m.total_borrows} ครั้ง</span></div>
-            </div>
-          </article>
-        `
-                )
-                .join('')
-        }
-      </div>
+    <div>
+      <h2 class="page-title">สมาชิก</h2>
+      <p class="page-desc">ข้อมูลติดต่อและยอดการยืมของสมาชิกแต่ละคน</p>
     </div>
+    <div class="search-box">
+      <span class="search-icon">${NAV_SVGS.search}</span>
+      <input type="search" id="member-search-input" class="search-input"
+        placeholder="ชื่อสมาชิก ชื่อผู้ใช้ หรืออีเมล" aria-label="ค้นหาสมาชิก" value="${escapeHtml(state.adminMemberSearch)}" />
+    </div>
+    <div class="record-list" id="admin-members-list">${renderMembers()}</div>
   `;
 
   const input = document.getElementById('member-search-input');
@@ -1266,74 +1223,121 @@ function renderAdminMembers(main) {
     state.adminMemberSearch = input.value;
     clearTimeout(timer);
     timer = setTimeout(async () => {
-      const res = await apiFetch(
-        `/api/admin/members?q=${encodeURIComponent(state.adminMemberSearch)}`
-      );
-      state.adminMembers = res.members || [];
-      render();
+      try {
+        const res = await apiFetch(
+          `/api/admin/members?q=${encodeURIComponent(state.adminMemberSearch)}`
+        );
+        state.adminMembers = res.members || [];
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+      const list = document.getElementById('admin-members-list');
+      if (list) list.innerHTML = renderMembers();
     }, 250);
   });
 }
 
 function renderAdminAddBook(main) {
+  let coverImage = null;
+
   main.innerHTML = `
-    <div class="section-stack form-narrow">
-      <div>
-        <h2 class="page-title">เพิ่มรายการหนังสือใหม่</h2>
-        <p class="page-desc">บันทึกหนังสือใหม่เข้าสู่ตาราง books ในฐานข้อมูล</p>
+    <div>
+      <h2 class="page-title">เพิ่มหนังสือใหม่</h2>
+      <p class="page-desc">ใส่รูปหน้าปก หรือเลือกสีให้ระบบสร้างปกจากชื่อหนังสือ</p>
+    </div>
+
+    <form class="card add-book" id="admin-add-book-form">
+      <div class="cover-editor">
+        <label class="cover-drop" id="cover-drop">
+          <span id="cover-preview"></span>
+          <input type="file" id="book-cover-file" accept="image/jpeg,image/png,image/webp" />
+          <span class="btn btn-outline btn-block" id="cover-pick-label">เลือกรูปหน้าปก</span>
+        </label>
+        <button type="button" class="btn btn-quiet btn-block" id="cover-remove" hidden>ลบรูป</button>
+        <p class="hint">ลากรูปมาวางได้ รองรับ JPG, PNG, WebP แนะนำสัดส่วน 2:3</p>
+        <p class="form-error" id="cover-error" role="alert"></p>
       </div>
 
-      <form class="card" id="admin-add-book-form">
-        <div class="form-group">
-          <label class="form-label" for="book-isbn">รหัส ISBN</label>
-          <input class="form-input" id="book-isbn" required placeholder="เช่น 978-616-111-007-3" />
-        </div>
+      <div>
         <div class="form-group">
           <label class="form-label" for="book-title">ชื่อหนังสือ</label>
-          <input class="form-input" id="book-title" required placeholder="ระบุชื่อหนังสือ" />
+          <input class="form-input" id="book-title" required />
         </div>
         <div class="form-group">
-          <label class="form-label" for="book-author">ชื่อผู้แต่ง</label>
-          <input class="form-input" id="book-author" required placeholder="ระบุชื่อผู้แต่ง" />
+          <label class="form-label" for="book-author">ผู้แต่ง</label>
+          <input class="form-input" id="book-author" required />
         </div>
         <div class="form-group">
-          <label class="form-label" for="book-category">หมวดหมู่หนังสือ</label>
+          <label class="form-label" for="book-isbn">ISBN</label>
+          <input class="form-input" id="book-isbn" required placeholder="978-616-111-007-3" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="book-category">หมวดหมู่</label>
           <select class="form-select" id="book-category" required>
             ${state.categories
-              .map(
-                (c) => `<option value="${c.category_id}">${escapeHtml(c.category_name)}</option>`
-              )
+              .map((c) => `<option value="${c.category_id}">${escapeHtml(c.category_name)}</option>`)
               .join('')}
           </select>
         </div>
-        <div class="form-group">
-          <label class="form-label">สีปกหนังสือ</label>
+        <div class="form-group" id="color-group">
+          <span class="form-label">สีปก (ใช้เมื่อไม่มีรูป)</span>
           <div class="swatch-row">
             ${COVER_COLORS.map(
               (c) => `
-              <button
-                type="button"
-                class="swatch ${state.addBookColor === c ? 'selected' : ''}"
-                style="background:${c}"
-                data-color="${c}"
-                aria-label="เลือกสี ${c}"
-              ></button>
+              <button type="button" class="swatch ${state.addBookColor === c ? 'selected' : ''}"
+                style="background:${c}" data-color="${c}" aria-label="เลือกสี ${c}"></button>
             `
             ).join('')}
           </div>
         </div>
-        <button type="submit" class="btn btn-admin btn-block">➕ บันทึกรายการหนังสือ</button>
-      </form>
-    </div>
+        <button type="submit" class="btn btn-primary btn-block">บันทึกหนังสือ</button>
+      </div>
+    </form>
   `;
 
+  const titleInput = document.getElementById('book-title');
+  const authorInput = document.getElementById('book-author');
+  const removeBtn = document.getElementById('cover-remove');
+  const errorEl = document.getElementById('cover-error');
+
+  const updatePreview = () => {
+    document.getElementById('cover-preview').innerHTML = renderCover({
+      title: titleInput.value || 'ชื่อหนังสือ',
+      author: authorInput.value || 'ผู้แต่ง',
+      cover_color: state.addBookColor,
+      cover_image: coverImage,
+    });
+    removeBtn.hidden = !coverImage;
+    document.getElementById('color-group').hidden = Boolean(coverImage);
+    document.getElementById('cover-pick-label').textContent = coverImage
+      ? 'เปลี่ยนรูปหน้าปก'
+      : 'เลือกรูปหน้าปก';
+  };
+  const setCover = (value) => {
+    coverImage = value;
+    errorEl.textContent = '';
+    updatePreview();
+  };
+
+  titleInput.addEventListener('input', updatePreview);
+  authorInput.addEventListener('input', updatePreview);
+  removeBtn.addEventListener('click', () => setCover(null));
+  bindCoverInput(
+    document.getElementById('book-cover-file'),
+    document.getElementById('cover-drop'),
+    setCover,
+    (message) => {
+      errorEl.textContent = message;
+    }
+  );
   main.querySelectorAll('[data-color]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.addBookColor = btn.dataset.color;
-      main.querySelectorAll('[data-color]').forEach((s) => s.classList.remove('selected'));
-      btn.classList.add('selected');
+      main.querySelectorAll('[data-color]').forEach((s) => s.classList.toggle('selected', s === btn));
+      updatePreview();
     });
   });
+  updatePreview();
 
   document.getElementById('admin-add-book-form').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -1342,10 +1346,11 @@ function renderAdminAddBook(main) {
         method: 'POST',
         body: JSON.stringify({
           isbn: document.getElementById('book-isbn').value,
-          title: document.getElementById('book-title').value,
-          author: document.getElementById('book-author').value,
+          title: titleInput.value,
+          author: authorInput.value,
           category_id: Number(document.getElementById('book-category').value),
           cover_color: state.addBookColor,
+          cover_image: coverImage,
         }),
       });
       showToast(res.message, 'success');
@@ -1358,61 +1363,30 @@ function renderAdminAddBook(main) {
 
 function renderAdminBorrowed(main) {
   main.innerHTML = `
-    <div class="section-stack">
-      <div>
-        <h2 class="page-title">รายการหนังสือที่ถูกยืม</h2>
-        <p class="page-desc">ติดตามหนังสือที่กำลังถูกยืมอยู่ทั้งหมด (${state.adminBorrowed.length} เล่ม)</p>
-      </div>
-
-      ${
-        state.adminBorrowed.length === 0
-          ? '<div class="empty-state"><div class="empty-icon">📗</div><p>ขณะนี้ไม่มีหนังสือที่ถูกยืมอยู่</p></div>'
-          : `<div class="cards-grid">${state.adminBorrowed
-              .map(
-                (item) => `
-        <article class="card">
-          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
-            <div>
-              <div style="font-size:15px; font-weight:700;">${escapeHtml(item.title)}</div>
-              <div class="book-meta">ISBN: ${escapeHtml(item.isbn)} • ${escapeHtml(item.category_name)}</div>
-            </div>
-            ${
-              item.is_overdue
-                ? '<span class="badge badge-overdue">เกินกำหนด</span>'
-                : '<span class="badge badge-borrowed">ถูกยืมอยู่</span>'
-            }
-          </div>
-          <div style="margin:10px 0; font-size:12.5px; color:var(--text-secondary);">
-            <div class="divider-row"><span>ผู้ยืม</span><strong>${escapeHtml(item.borrower_name)} (@${escapeHtml(item.username)})</strong></div>
-            <div class="divider-row"><span>เบอร์ติดต่อ</span><span>${escapeHtml(item.borrower_phone)}</span></div>
-            <div class="divider-row"><span>วันที่ยืม</span><span>${formatThaiDate(item.borrow_date)}</span></div>
-            <div class="divider-row"><span>กำหนดคืน</span><strong>${formatThaiDate(item.due_date)}</strong></div>
-          </div>
-          <button type="button" class="btn btn-outline btn-sm btn-block" data-admin-return="${item.record_id}">
-            ✅ บันทึกรับคืนหนังสือ
-          </button>
-        </article>
-      `
-              )
-              .join('')}</div>`
-      }
+    <div>
+      <h2 class="page-title">หนังสือที่ถูกยืม</h2>
+      <p class="page-desc">กำลังถูกยืมอยู่ ${state.adminBorrowed.length} เล่ม เรียงตามกำหนดคืน</p>
     </div>
+    ${
+      state.adminBorrowed.length === 0
+        ? renderEmpty('ขณะนี้ไม่มีหนังสือที่ถูกยืมอยู่')
+        : `<div class="record-list">${state.adminBorrowed
+            .map((r) =>
+              renderRecord(r, {
+                badge: renderLoanBadge(r),
+                facts: [
+                  ['ผู้ยืม', r.borrower_name],
+                  ['เบอร์ติดต่อ', r.borrower_phone],
+                  ['วันที่ยืม', formatThaiDate(r.borrow_date)],
+                  ['กำหนดคืน', formatThaiDate(r.due_date)],
+                ],
+                action: `<button type="button" class="btn btn-outline" data-return-record="${r.record_id}">รับคืน</button>`,
+              })
+            )
+            .join('')}</div>`
+    }
   `;
-
-  main.querySelectorAll('[data-admin-return]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      try {
-        const res = await apiFetch('/api/return', {
-          method: 'POST',
-          body: JSON.stringify({ recordId: Number(btn.dataset.adminReturn) }),
-        });
-        showToast(res.message, 'success');
-        navigate('admin-borrowed');
-      } catch (err) {
-        showToast(err.message, 'error');
-      }
-    });
-  });
+  bindReturnButtons(main, 'admin-borrowed');
 }
 
 function bindBorrowButtons(container) {
@@ -1443,9 +1417,9 @@ async function openDbModal() {
   }
 
   body.innerHTML = `
-    <div style="background:var(--primary-light); border:1px solid var(--primary-border); border-radius:12px; padding:12px; font-size:12.5px; color:var(--ink);">
+    <div class="er-summary">
       <strong>ความสัมพันธ์ของฐานข้อมูล (ER-Diagram Summary)</strong>
-      <ul style="margin:6px 0 0 18px; display:flex; flex-direction:column; gap:3px;">
+      <ul>
         <li><code>categories (1)</code> ──▶ <code>(N) books</code> ผ่าน <code>category_id</code></li>
         <li><code>users (1)</code> ──▶ <code>(N) borrow_records</code> ผ่าน <code>user_id</code></li>
         <li><code>books (1)</code> ──▶ <code>(N) borrow_records</code> ผ่าน <code>book_id</code></li>
@@ -1476,6 +1450,7 @@ async function openDbModal() {
         <div class="er-col-row"><span><span class="key-tag key-pk">PK</span>book_id</span><span>INTEGER AUTOINCREMENT</span></div>
         <div class="er-col-row"><span><span class="key-tag key-fk">FK</span>category_id</span><span>→ categories.category_id</span></div>
         <div class="er-col-row"><span>isbn, title, author</span><span>TEXT NOT NULL</span></div>
+        <div class="er-col-row"><span>cover_color, cover_image</span><span>TEXT</span></div>
         <div class="er-col-row"><span>status</span><span>'available' | 'borrowed'</span></div>
       </div>
     </div>
@@ -1493,10 +1468,10 @@ async function openDbModal() {
   `;
 }
 
-function render() {
+function render({ keepScroll = false } = {}) {
   renderHeaderAndNav();
   const main = document.getElementById('app-main');
-  main.scrollTop = 0;
+  if (!keepScroll) main.scrollTop = 0;
 
   switch (state.route) {
     case 'home':

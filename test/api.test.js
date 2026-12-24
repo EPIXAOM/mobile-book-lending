@@ -1,6 +1,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const http = require('node:http');
+const os = require('node:os');
+const path = require('node:path');
 const { initDatabase } = require('../src/db');
 const { createApp } = require('../src/app');
 
@@ -163,5 +166,65 @@ test('2.2.11 - 2.2.14 Admin login, members view, add book, and borrowed books li
   } finally {
     server.close();
     db.close();
+  }
+});
+
+test('Book cover images: add, replace, remove, and validation', async () => {
+  const { db, server, baseUrl } = await startTestServer();
+  const cover = 'data:image/png;base64,iVBORw0KGgo=';
+  const url = '/api/admin/books/cover';
+  const coverOf = async (id) =>
+    (await request(baseUrl, '/api/books')).data.books.find((b) => b.book_id === id).cover_image;
+  const login = async (username, password, portal) =>
+    (
+      await request(baseUrl, '/api/auth/login', {
+        method: 'POST',
+        body: { username, password, portal },
+      })
+    ).data.token;
+  try {
+    const token = await login('admin', 'admin1234', 'admin');
+    const member = await login('somchai', '123456', 'member');
+    const put = (body, t = token) => request(baseUrl, url, { method: 'PUT', token: t, body });
+
+    const added = await request(baseUrl, '/api/admin/books', {
+      method: 'POST',
+      token,
+      body: { isbn: '978-0', title: 'มีปก', author: 'ผู้แต่ง', category_id: 1, cover_image: cover },
+    });
+    assert.equal(added.status, 201);
+    assert.equal(added.data.book.cover_image, cover);
+
+    assert.equal((await put({ bookId: 2, cover_image: cover }, member)).status, 403);
+    assert.equal((await put({ bookId: 999, cover_image: cover })).status, 404);
+    for (const bad of ['javascript:alert(1)', 'data:image/svg+xml;base64,AAAA', cover + '"><script>']) {
+      assert.equal((await put({ bookId: 2, cover_image: bad })).status, 400);
+    }
+    assert.equal((await put({ bookId: 2, cover_image: cover })).status, 200);
+    assert.equal(await coverOf(2), cover);
+    const borrowed = await request(baseUrl, '/api/admin/borrowed', { token });
+    assert.ok(borrowed.data.borrowed.some((r) => r.cover_image === cover));
+    assert.equal((await put({ bookId: 2, cover_image: null })).status, 200);
+    assert.equal(await coverOf(2), null);
+  } finally {
+    server.close();
+    db.close();
+  }
+});
+
+test('Databases created before cover images are upgraded without losing data', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'library-'));
+  const file = path.join(dir, 'old.db');
+  try {
+    const old = initDatabase(file);
+    old.exec('ALTER TABLE books DROP COLUMN cover_image;');
+    old.close();
+    const db = initDatabase(file);
+    const books = db.prepare('SELECT cover_image FROM books').all();
+    db.close();
+    assert.equal(books.length, 6);
+    assert.equal(books[0].cover_image, null);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
   }
 });

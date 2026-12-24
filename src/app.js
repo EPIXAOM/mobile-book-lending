@@ -60,6 +60,27 @@ function readJsonBody(req) {
   });
 }
 
+const MAX_COVER_LENGTH = 600000;
+
+/**
+ * Accepts a JPEG/PNG/WebP data URL, or an empty value meaning "no image".
+ * @param {unknown} value
+ * @returns {string | null}
+ */
+function normalizeCoverImage(value) {
+  if (value === undefined || value === null || value === '') return null;
+  const isImage =
+    typeof value === 'string' &&
+    value.length <= MAX_COVER_LENGTH &&
+    /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value);
+  if (!isImage) {
+    throw Object.assign(new Error('รูปหน้าปกต้องเป็นไฟล์ JPG, PNG หรือ WebP และมีขนาดไม่เกินกำหนด'), {
+      statusCode: 400,
+    });
+  }
+  return value;
+}
+
 function sanitizeUser(row) {
   if (!row) return null;
   return {
@@ -205,6 +226,7 @@ function createApp(db) {
                b.category_id,
                c.category_name,
                b.cover_color,
+               b.cover_image,
                b.status,
                b.created_at,
                br.due_date AS active_due_date
@@ -452,6 +474,7 @@ function createApp(db) {
                b.title,
                b.author,
                b.cover_color,
+               b.cover_image,
                c.category_name,
                (br.due_date < datetime('now', 'localtime')) AS is_overdue
              FROM borrow_records br
@@ -484,6 +507,7 @@ function createApp(db) {
              b.title,
              b.author,
              b.cover_color,
+             b.cover_image,
              c.category_name
            FROM borrow_records br
            INNER JOIN books b ON b.book_id = br.book_id
@@ -543,6 +567,7 @@ function createApp(db) {
           const author = String(body.author || '').trim();
           const categoryId = Number(body.category_id);
           const coverColor = String(body.cover_color || '#2563eb').trim();
+          const coverImage = normalizeCoverImage(body.cover_image);
 
           if (!isbn || !title || !author || !Number.isInteger(categoryId) || categoryId <= 0) {
             return sendJson(res, 400, { error: 'กรุณากรอกรหัส ISBN ชื่อหนังสือ ผู้แต่ง และหมวดหมู่ให้ครบถ้วน' });
@@ -563,10 +588,10 @@ function createApp(db) {
           const safeColor = /^#[0-9a-fA-F]{6}$/.test(coverColor) ? coverColor : '#2563eb';
           const ins = db
             .prepare(
-              `INSERT INTO books (isbn, title, author, category_id, cover_color, status)
-               VALUES (?, ?, ?, ?, ?, 'available')`
+              `INSERT INTO books (isbn, title, author, category_id, cover_color, cover_image, status)
+               VALUES (?, ?, ?, ?, ?, ?, 'available')`
             )
-            .run(isbn, title, author, categoryId, safeColor);
+            .run(isbn, title, author, categoryId, safeColor, coverImage);
 
           const book = db
             .prepare(
@@ -583,6 +608,20 @@ function createApp(db) {
           });
         }
 
+        if (pathname === '/api/admin/books/cover' && method === 'PUT') {
+          const body = await readJsonBody(req);
+          const coverImage = normalizeCoverImage(body.cover_image);
+          const upd = db
+            .prepare('UPDATE books SET cover_image = ? WHERE book_id = ?')
+            .run(coverImage, Number(body.bookId) || 0);
+          if (upd.changes !== 1) {
+            return sendJson(res, 404, { error: 'ไม่พบหนังสือในระบบ' });
+          }
+          return sendJson(res, 200, {
+            message: coverImage ? 'บันทึกรูปหน้าปกแล้ว' : 'ลบรูปหน้าปกแล้ว',
+          });
+        }
+
         if (pathname === '/api/admin/borrowed' && method === 'GET') {
           const borrowed = db
             .prepare(
@@ -596,6 +635,7 @@ function createApp(db) {
                  b.title,
                  b.author,
                  b.cover_color,
+                 b.cover_image,
                  c.category_name,
                  u.user_id,
                  u.username,
