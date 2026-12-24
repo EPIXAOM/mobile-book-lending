@@ -5,14 +5,14 @@
   --ink-2: #525a68;
   --line: #e1e4e9;
   --line-strong: #c5cad3;
-  --primary: #1d4ed8;
-  --primary-dark: #1a3fae;
-  --primary-soft: #e9effd;
-  --hero: #14275a;
-  --accent: #ffd166;
+  --primary: #b8400e;
+  --primary-dark: #97330a;
+  --primary-soft: #fbece4;
+  --hero: #1f2126;
+  --accent: #ffb27a;
   --ok: #14713d;
-  --warn: #8a5300;
-  --danger: #b3261e;
+  --warn: #525a68;
+  --danger: #b0103f;
   --radius: 10px;
 }
 
@@ -54,7 +54,7 @@ button {
 }
 
 :focus-visible {
-  outline: 3px solid #85a5f5;
+  outline: 3px solid #e58a5c;
   outline-offset: 2px;
 }
 
@@ -416,7 +416,7 @@ h3 {
 
 .hero p {
   margin: 6px 0 18px;
-  color: #d3dcf5;
+  color: #d5d7dc;
 }
 
 .hero .search-box {
@@ -447,7 +447,7 @@ h3 {
   align-items: baseline;
   gap: 7px;
   min-height: 40px;
-  color: #d3dcf5;
+  color: #d5d7dc;
 }
 
 .hero-stats button:hover span {
@@ -697,7 +697,7 @@ h3 {
 .search-input:focus,
 .form-input:focus,
 .form-select:focus {
-  outline: 3px solid #bfd0fa;
+  outline: 3px solid #f6cdb8;
   outline-offset: 0;
   border-color: var(--primary);
 }
@@ -831,7 +831,7 @@ h3 {
 
 .cover-drop:focus-within .btn,
 .file-btn:focus-within {
-  outline: 3px solid #85a5f5;
+  outline: 3px solid #e58a5c;
   outline-offset: 2px;
 }
 
